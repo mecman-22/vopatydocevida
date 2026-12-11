@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://mecman-22.github.io/vopatydocevida/sitemap.xml
