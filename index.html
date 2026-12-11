@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" class="festa">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -18,7 +18,7 @@
 <meta property="og:image" content="https://mecman-22.github.io/vopatydocevida/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Logo da Vó Paty Doce Vida ao lado de fotos de bolos decorados">
+<meta property="og:image:alt" content="Vó Paty Doce Vida: um fim de ano mais doce, com fotos de bolos decorados">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Bakery","name":"Vó Paty Doce Vida","url":"https://mecman-22.github.io/vopatydocevida/","logo":"https://mecman-22.github.io/vopatydocevida/favicon.png","image":"https://mecman-22.github.io/vopatydocevida/og.jpg","description":"Bolos decorados, bolos de casamento, bolos caseiros e docinhos feitos à mão, sob encomenda.","slogan":"Cada pedacinho é puro carinho","sameAs":["https://www.instagram.com/vopatydocevida/"],"servesCuisine":"Confeitaria","acceptsReservations":false}</script>
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
@@ -158,26 +158,69 @@ details p{color:var(--soft);margin:0 0 16px}
 @media(max-width:1000px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.mcols{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 @media(max-width:760px){.hero .wrap,.order .wrap{grid-template-columns:minmax(0,1fr)}.mosaic{margin:0}.mosaic .col:nth-child(3){display:none}.mosaic{grid-template-columns:repeat(2,minmax(0,1fr))}.mosaic .col:nth-child(2){margin-top:36px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}footer .wrap{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}nav .links{width:100%;font-size:15px;gap:0 16px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}nav .links a{flex:none}}
 @media(max-width:560px){.mcols,form,footer .wrap{grid-template-columns:minmax(0,1fr)}.hl .ring{width:70px;height:70px}.tags{display:none}.hero .lead{margin-bottom:20px}}
+/* Tema de fim de ano: ativo de 1/12 a 6/1 (app.js liga e desliga pela data) */
+html:not(.festa) .so-festa{display:none!important}
+.festa .so-normal{display:none!important}
+.topbar{background:#3d0b1f;color:#ffe9b8;text-align:center;font-weight:800;font-size:15px;padding:9px 16px}
+.topbar a{color:#ffd56b}
+.festa .hero{background:#5a1430;color:#fff3e6;position:relative}
+.festa .hero h1{color:#fff3e6}
+.festa .hero h1 .nm{color:#f2c96b}
+.festa .hero .lead{color:#f3d9df}
+.festa .hero .btn.main{background:#f2c96b;border-color:#f2c96b;color:#3b1020}
+.festa .hero .btn.ghost{color:#fff3e6;border-color:#fff3e6}
+.festa .hero .tags li{background:rgb(255 255 255/.08);border-color:rgb(242 201 107/.45);color:#fff3e6}
+.festa .mosaic .ph{box-shadow:0 0 0 3px #f2c96b,0 14px 28px -12px rgb(0 0 0/.6)}
+.lights{position:absolute;inset:0 0 auto 0;height:46px;width:100%;pointer-events:none}
+.lights circle{animation:tw 2.4s ease-in-out infinite}
+.lights circle:nth-of-type(3n){animation-delay:.8s}.lights circle:nth-of-type(3n+1){animation-delay:1.6s}
+@keyframes tw{0%,100%{opacity:1}50%{opacity:.35}}
+.cd{margin:22px 0 0;display:inline-flex;align-items:baseline;gap:8px;background:rgb(255 255 255/.08);border:1px solid rgb(242 201 107/.45);border-radius:16px;padding:10px 16px;font-weight:700}
+.cd b{font:800 30px "Playfair Display",serif;color:#f2c96b}
+.natal{background:light-dark(#fff8ee,#241318)}
+.natal .nh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:10px 30px}
+.xgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:22px}
+.xc{background:var(--card);border:1px solid light-dark(#f0dcc0,#4a2a30);border-radius:22px;overflow:hidden;display:flex;flex-direction:column}
+.xc svg{display:block;width:100%;height:auto;background:light-dark(#fbeede,#3a1b24)}
+.xc .tx{padding:16px 18px 18px;display:grid;gap:6px;flex:1}
+.xc h3{font:700 21px "Playfair Display",serif}
+.xc p{margin:0;color:var(--soft);font-size:15px}
+.xc .row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:auto;padding-top:8px}
+.xc .pr{font-weight:800;color:var(--acc);white-space:nowrap}
+.xc .btn{min-height:44px;padding:0 18px;font-size:15px}
+.festa .love{background:#5a1430;color:#f2c96b}
+@media(max-width:1000px){.xgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.xgrid{grid-template-columns:minmax(0,1fr)}.cd{margin-top:14px;padding:6px 14px}.cd b{font-size:24px}.festa .hero .btn.ghost{display:none}.festa .hero .lead{font-size:17px}.topbar{font-size:14px}}
+@media(prefers-reduced-motion:reduce){.lights circle{animation:none}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn{transition:none}}
 </style>
 </head>
 <body>
 <a class="skip" href="#galeria">Pular para a galeria</a>
 <a class="btn main fab" href="#encomenda">Encomendar</a>
+<div class="topbar so-festa">Encomendas de Natal e Ano Novo abertas, com vagas limitadas. <a href="#natal">Ver o cardápio de fim de ano</a></div>
 <nav><div class="wrap">
   <a class="logo" href="#inicio"><span class="av"><img src="img/logo.webp" alt="" width="44" height="44"></span><b>Vó Paty Doce Vida</b></a>
-  <div class="links"><a href="#galeria">Galeria</a><a href="#cardapio">Cardápio</a><a href="#encomenda">Encomendar</a><a href="#duvidas">Dúvidas</a><a href="https://www.instagram.com/vopatydocevida/">Instagram</a></div>
+  <div class="links"><a class="so-festa" href="#natal">Fim de ano</a><a href="#galeria">Galeria</a><a href="#cardapio">Cardápio</a><a href="#encomenda">Encomendar</a><a href="#duvidas">Dúvidas</a><a href="https://www.instagram.com/vopatydocevida/">Instagram</a></div>
 </div></nav>
 
-<header class="band hero" id="inicio"><div class="wrap">
+<header class="band hero" id="inicio"><svg class="lights so-festa" viewBox="0 0 1200 46" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><path d="M0 6 Q150 40 300 6 Q450 40 600 6 Q750 40 900 6 Q1050 40 1200 6" fill="none" stroke="#2c0a17" stroke-width="2"/><rect x="35.5" y="11.4" width="4" height="5" fill="#2c0a17"/><circle cx="37.5" cy="19.4" r="6" fill="#f2c96b"/><rect x="110.5" y="19.9" width="4" height="5" fill="#2c0a17"/><circle cx="112.5" cy="27.9" r="6" fill="#ff6b8b"/><rect x="185.5" y="19.9" width="4" height="5" fill="#2c0a17"/><circle cx="187.5" cy="27.9" r="6" fill="#7fd18b"/><rect x="260.5" y="11.4" width="4" height="5" fill="#2c0a17"/><circle cx="262.5" cy="19.4" r="6" fill="#fff3e6"/><rect x="335.5" y="11.4" width="4" height="5" fill="#2c0a17"/><circle cx="337.5" cy="19.4" r="6" fill="#f2c96b"/><rect x="410.5" y="19.9" width="4" height="5" fill="#2c0a17"/><circle cx="412.5" cy="27.9" r="6" fill="#ff6b8b"/><rect x="485.5" y="19.9" width="4" height="5" fill="#2c0a17"/><circle cx="487.5" cy="27.9" r="6" fill="#7fd18b"/><rect x="560.5" y="11.4" width="4" height="5" fill="#2c0a17"/><circle cx="562.5" cy="19.4" r="6" fill="#fff3e6"/><rect x="635.5" y="11.4" width="4" height="5" fill="#2c0a17"/><circle cx="637.5" cy="19.4" r="6" fill="#f2c96b"/><rect x="710.5" y="19.9" width="4" height="5" fill="#2c0a17"/><circle cx="712.5" cy="27.9" r="6" fill="#ff6b8b"/><rect x="785.5" y="19.9" width="4" height="5" fill="#2c0a17"/><circle cx="787.5" cy="27.9" r="6" fill="#7fd18b"/><rect x="860.5" y="11.4" width="4" height="5" fill="#2c0a17"/><circle cx="862.5" cy="19.4" r="6" fill="#fff3e6"/><rect x="935.5" y="11.4" width="4" height="5" fill="#2c0a17"/><circle cx="937.5" cy="19.4" r="6" fill="#f2c96b"/><rect x="1010.5" y="19.9" width="4" height="5" fill="#2c0a17"/><circle cx="1012.5" cy="27.9" r="6" fill="#ff6b8b"/><rect x="1085.5" y="19.9" width="4" height="5" fill="#2c0a17"/><circle cx="1087.5" cy="27.9" r="6" fill="#7fd18b"/><rect x="1160.5" y="11.4" width="4" height="5" fill="#2c0a17"/><circle cx="1162.5" cy="19.4" r="6" fill="#fff3e6"/></svg><div class="wrap">
   <div>
-    <h1><span class="nm">Vó Paty Doce Vida</span> Bolos e doces que fazem a festa</h1>
-    <p class="lead">Bolos decorados com o tema que você sonhar, bolos de casamento, bolos caseiros e docinhos. Cada pedacinho é puro carinho, feito à mão e entregue com amor.</p>
-    <div class="cta"><a class="btn main" href="#encomenda">Fazer minha encomenda</a><a class="btn ghost" href="#galeria">Ver os bolos</a></div>
-    <ul class="tags"><li>Aniversário infantil</li><li>Casamento</li><li>Times de futebol</li><li>Docinhos</li><li>Bolos caseiros</li></ul>
+    <h1><span class="nm">Vó Paty Doce Vida</span> <span class="so-festa">Um fim de ano mais doce</span><span class="so-normal">Bolos e doces que fazem a festa</span></h1>
+    <p class="lead so-festa">Bolo de Natal, panetone caseiro, pavê, caixas de docinhos para presentear e o bolo da virada. Feitos à mão pela Vó Paty para deixar a sua ceia ainda mais especial.</p>
+    <p class="lead so-normal">Bolos decorados com o tema que você sonhar, bolos de casamento, bolos caseiros e docinhos. Cada pedacinho é puro carinho, feito à mão e entregue com amor.</p>
+    <div class="cta"><a class="btn main so-festa" href="#natal">Ver o cardápio de fim de ano</a><a class="btn main so-normal" href="#encomenda">Fazer minha encomenda</a><a class="btn ghost" href="#galeria">Ver os bolos</a></div>
+    <p class="cd so-festa" id="cd" aria-live="polite"></p>
+    <ul class="tags so-normal"><li>Aniversário infantil</li><li>Casamento</li><li>Times de futebol</li><li>Docinhos</li><li>Bolos caseiros</li></ul>
   </div>
   <div class="mosaic" id="mosaic" aria-label="Fotos de bolos da Vó Paty"></div>
 </div></header>
+
+<section class="band natal so-festa" id="natal"><div class="wrap">
+  <div class="nh"><div><h2>Cardápio de fim de ano</h2><p class="intro">Doces para a ceia de Natal, para presentear e para brindar a virada. A produção é limitada, então garanta o seu com antecedência.</p></div></div>
+  <div class="xgrid" id="xgrid"></div>
+  <p class="note">Preços de exemplo, para a Vó Paty ajustar. O valor final é combinado na encomenda.</p>
+</div></section>
 
 <section class="band gal" id="galeria"><div class="wrap">
   <div class="head"><div><h2>Da nossa vitrine</h2><p class="intro">Bolos e doces que já saíram da cozinha da Vó Paty. Toque numa categoria para filtrar e numa foto para ampliar.</p></div><span class="count" id="count"></span></div>
@@ -233,7 +276,7 @@ details p{color:var(--soft);margin:0 0 16px}
   </div>
 </div></section>
 
-<section class="band love"><p>Aqui tudo é feito com amor</p></section>
+<section class="band love"><p><span class="so-festa">Boas festas! Que <span class="ano">2027</span> seja doce</span><span class="so-normal">Aqui tudo é feito com amor</span></p></section>
 
 <footer class="band"><div class="wrap">
   <div><a class="logo" href="#inicio"><span class="av"><img src="img/logo.webp" alt="" width="44" height="44" loading="lazy"></span><b>Vó Paty Doce Vida</b></a><p style="margin-top:12px">Bolos e doces artesanais. Feito com carinho, entregue com amor.</p></div>
