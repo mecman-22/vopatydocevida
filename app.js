@@ -69,12 +69,12 @@ const ART={
  virada:plate+'<rect x="55" y="76" width="90" height="50" rx="7" fill="#fff" stroke="#eadfd0" stroke-width="2"/><rect x="55" y="110" width="90" height="8" fill="#e1bf6e"/><g fill="#e1bf6e"><circle cx="64" cy="80" r="3.5"/><circle cx="78" cy="78" r="3.5"/><circle cx="92" cy="80" r="3.5"/><circle cx="108" cy="78" r="3.5"/><circle cx="122" cy="80" r="3.5"/><circle cx="136" cy="78" r="3.5"/></g><path d="M86 76 V62 M114 76 V62" stroke="#b08a3a" stroke-width="2"/><text x="100" y="58" text-anchor="middle" font-family="Playfair Display,Georgia,serif" font-weight="800" font-size="26" fill="#b08a3a">'+anoNovo+'</text><g fill="#f2c96b"><polygon points="'+star(40,40,8,3)+'"/><polygon points="'+star(162,34,10,4)+'"/><polygon points="'+star(170,80,6,2.5)+'"/><polygon points="'+star(30,86,6,2.5)+'"/></g>'
 };
 const NATAL=[
- ["bolo","Bolo de Natal","Massa fofinha, recheio cremoso e decoração natalina com frutas vermelhas.","a partir de R$ 160"],
- ["panetone","Panetone caseiro trufado","Massa de fermentação natural com recheio trufado e cobertura de chocolate.","R$ 75"],
- ["pave","Pavê de Natal","Camadas de creme, biscoito e chocolate. Travessa para a ceia.","R$ 110"],
- ["caixa","Caixa de docinhos para presente","Brigadeiros e bombons sortidos numa caixa com laço. Ótima para presentear.","R$ 45"],
- ["biscoito","Biscoitos decorados","Estrelas e pinheirinhos amanteigados, decorados à mão.","R$ 40"],
- ["virada","Bolo da virada","Branco e dourado, com topo de "+anoNovo+", para brindar a meia-noite.","a partir de R$ 180"]
+ ["bolo","Bolo de Natal","Massa fofinha, recheio cremoso e decoração natalina com frutas vermelhas.","a partir de R$ 480"],
+ ["panetone","Panetone caseiro trufado","Massa de fermentação natural com recheio trufado e cobertura de chocolate.","R$ 225"],
+ ["pave","Pavê de Natal","Camadas de creme, biscoito e chocolate. Travessa para a ceia.","R$ 330"],
+ ["caixa","Caixa de docinhos para presente","Brigadeiros e bombons sortidos numa caixa com laço. Ótima para presentear.","R$ 135"],
+ ["biscoito","Biscoitos decorados","Estrelas e pinheirinhos amanteigados, decorados à mão.","R$ 120"],
+ ["virada","Bolo da virada","Branco e dourado, com topo de "+anoNovo+", para brindar a meia-noite.","a partir de R$ 540"]
 ];
 if(festa){
  document.getElementById("xgrid").innerHTML=NATAL.map(([k,n,d,p])=>`<article class="xc"><svg viewBox="0 0 200 145" role="img" aria-label="Ilustração: ${n}">${ART[k]}</svg><div class="tx"><h3>${n}</h3><p>${d}</p><div class="row"><span class="pr">${p}</span><button class="btn ghost" type="button" data-n="${n}">Quero esse</button></div></div></article>`).join("");
