@@ -1,8 +1,7 @@
 {
 // Tema de fim de ano: fica ligado de 1º de dezembro a 6 de janeiro e desliga sozinho depois.
 const hoje=new Date(),mes=hoje.getMonth(),dia=hoje.getDate();
-const festa=(mes===11)||(mes===0&&dia<=6);
-document.documentElement.classList.toggle("festa",festa);
+const festa=document.documentElement.classList.contains("festa");
 const anoNovo=mes===11?hoje.getFullYear()+1:hoje.getFullYear();
 document.querySelectorAll(".ano").forEach(e=>e.textContent=anoNovo);
 const ph=(s,c,r,alt,lazy=true)=>`<div class="ph"><img src="img/p/${s}-${c}-${r}.webp" alt="${alt}" width="270" height="360" decoding="async"${lazy?' loading="lazy"':''}></div>`;
@@ -34,6 +33,7 @@ show("todos");
 
 const lb=document.getElementById("lb"),lbph=document.getElementById("lbph"),lbt=document.getElementById("lbt");
 let cur=0;
+document.getElementById("lbq").addEventListener("click",()=>{const p=list[cur];const alvo={infantil:"Bolo decorado com tema",festa:"Bolo decorado com tema",casamento:"Bolo de casamento",times:"Bolo de time"}[p[0]];if(alvo)document.getElementById("prod").value=alvo;const ob=document.getElementById("obs");ob.value=(ob.value.trim()?ob.value.trim()+"\n":"")+`Quero um bolo parecido com o da foto "${p[4]}" do site.`;build();lb.close();document.getElementById("encomenda").scrollIntoView();document.getElementById("nome").focus({preventScroll:true})});
 const open=i=>{cur=(i+list.length)%list.length;const p=list[cur];lbph.innerHTML=ph(p[1],p[2],p[3],p[4],false);lbt.textContent=p[4];if(!lb.open)lb.showModal()};
 grid.addEventListener("click",e=>{const b=e.target.closest("button");if(b)open(+b.dataset.i)});
 document.getElementById("pv").onclick=()=>open(cur-1);
@@ -92,18 +92,18 @@ if(festa){
 const prod=document.getElementById("prod");
 prod.innerHTML=(festa?`<optgroup label="Fim de ano">${NATAL.map(([,n])=>`<option>${n}</option>`).join("")}</optgroup>`:"")+menu.map(([t,its])=>`<optgroup label="${t}">${its.map(([n])=>`<option>${n}</option>`).join("")}</optgroup>`).join("");
 const pad=n=>String(n).padStart(2,"0"),iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
-const dt=document.getElementById("data"),d=new Date();dt.min=iso(d);d.setDate(d.getDate()+10);dt.value=iso(d);
+const dt=document.getElementById("data"),d=new Date();dt.min=iso(d);
 const v=id=>document.getElementById(id).value.trim();
 const fmt=s=>{if(!s)return "a combinar";const[y,m,dd]=s.split("-");return `${dd}/${m}/${y}`};
 const msg=document.getElementById("msg");
-const build=()=>{msg.textContent=`Olá, Vó Paty! Meu nome é ${v("nome")||"..."} e quero fazer uma encomenda.\n\nPedido: ${v("prod")}\nSabor: ${v("sabor")||"a combinar"}\nTamanho: ${v("qtd")||"a combinar"}\nData: ${fmt(v("data"))}\nDetalhes: ${v("obs")||"nenhum"}\n\nPode me passar o valor? Fico no aguardo!`};
+const build=()=>{msg.textContent=`Olá, Vó Paty! Meu nome é ${v("nome")||"..."} e quero fazer uma encomenda.\n\nPedido: ${v("prod")}\nSabor: ${v("sabor")||"a combinar"}\nTamanho: ${v("qtd")||"a combinar"}\nData: ${fmt(v("data"))}\nDetalhes: ${v("obs")||"nenhum"}${v("restr")?`\nRestrição alimentar: ${v("restr")}`:""}${document.getElementById("pres").checked?"\nÉ para presente.":""}\n\nPode me passar o valor? Fico no aguardo!`};
 const f=document.getElementById("f");
 f.addEventListener("input",build);
-if(festa)document.getElementById("xgrid").addEventListener("click",e=>{const b=e.target.closest("button[data-n]");if(!b)return;prod.value=b.dataset.n;document.getElementById("obs").value="Encomenda de fim de ano.";build();document.getElementById("encomenda").scrollIntoView();prod.focus({preventScroll:true})});f.addEventListener("submit",e=>e.preventDefault());build();
+if(festa)document.getElementById("xgrid").addEventListener("click",e=>{const b=e.target.closest("button[data-n]");if(!b)return;prod.value=b.dataset.n;const ob=document.getElementById("obs");if(!ob.value.trim())ob.value="Encomenda de fim de ano.";build();document.getElementById("encomenda").scrollIntoView();prod.focus({preventScroll:true})});f.addEventListener("submit",e=>e.preventDefault());build();
 const out=document.getElementById("copied");
 document.getElementById("cp").addEventListener("click",async()=>{
   try{await navigator.clipboard.writeText(msg.textContent);out.textContent="Mensagem copiada! Agora é só colar no direct."}
-  catch(e){out.textContent="Não deu para copiar sozinho. Selecione o texto acima e copie."}
+  catch(e){const r=document.createRange();r.selectNodeContents(msg);const s=getSelection();s.removeAllRanges();s.addRange(r);out.textContent="Selecionei a mensagem para você. Agora é só copiar (Ctrl+C ou segurar e copiar no celular)."}
 });
 }
 

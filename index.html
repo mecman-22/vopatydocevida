@@ -26,6 +26,8 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#c2185b">
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<script src="season.js?v=20261212"></script>
 <link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Playfair+Display:wght@700;800&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE festiva e caprichada, como a vitrine de uma doceria de bairro querida
@@ -119,7 +121,10 @@ form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;bac
 label{display:grid;gap:6px;font-weight:700;font-size:15px}
 label.full{grid-column:1/-1}
 input,select,textarea{font:16px "Nunito Sans",sans-serif;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:11px 13px;min-height:48px;width:100%}
-textarea{min-height:84px;resize:vertical}
+textarea{min-height:84px;resize:vertical;field-sizing:content}
+::placeholder{color:var(--soft);opacity:.75}
+label.chk{display:flex;align-items:center;gap:10px;align-self:end;min-height:48px;cursor:pointer}
+label.chk input{width:22px;height:22px;min-height:0;accent-color:var(--acc);margin:0}
 .ticket{grid-column:1/-1;border-top:2px dashed var(--lil2);padding-top:16px;margin-top:4px}
 .ticket pre{white-space:pre-wrap;font:15.5px/1.6 "Nunito Sans",sans-serif;margin:8px 0 14px;background:var(--lil);border-radius:14px;padding:14px}
 #copied{font-size:14.5px;color:var(--soft);min-height:22px;margin:8px 0 0}
@@ -137,6 +142,8 @@ dialog::backdrop{background:rgb(30 10 25/.75)}
 dialog .ph{border-radius:14px}
 .lbbar{display:flex;align-items:center;gap:10px;margin-top:12px}
 .lbbar p{margin:0 auto 0 0;font-weight:800}
+.lbbar{flex-wrap:wrap}
+#lbq{order:5;flex-basis:100%;min-height:46px;font-size:15.5px}
 .rb{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:800 20px/1 "Nunito Sans";cursor:pointer}
 .skip{position:absolute;left:-999px;top:8px;z-index:9;background:var(--acc);color:#fff;padding:10px 16px;border-radius:10px}
 .skip:focus{left:16px}
@@ -252,15 +259,17 @@ html:not(.festa) .so-festa{display:none!important}
     <p class="note">Para bolos decorados, peça com pelo menos 5 dias de antecedência (prazo de exemplo).</p>
   </div>
   <form id="f">
-    <label>Seu nome<input id="nome" autocomplete="name" value="Mariana"></label>
+    <label>Seu nome<input id="nome" autocomplete="name" placeholder="Ex.: Mariana"></label>
     <label>Data da festa<input id="data" type="date"></label>
     <label class="full">O que você quer<select id="prod"></select></label>
-    <label>Sabor<input id="sabor" value="Chocolate com morango"></label>
-    <label>Tamanho<input id="qtd" value="Para 30 pessoas"></label>
-    <label class="full">Tema e detalhes<textarea id="obs">Tema Bluey, nome Vicente, 2 anos.</textarea></label>
+    <label>Sabor<input id="sabor" placeholder="Ex.: chocolate com morango"></label>
+    <label>Tamanho<input id="qtd" placeholder="Ex.: para 30 pessoas"></label>
+    <label class="full">Tema e detalhes<textarea id="obs" placeholder="Ex.: tema, nome e idade do aniversariante, cores, foto de referência"></textarea></label>
+    <label>Restrição alimentar<select id="restr"><option value="">Nenhuma</option><option>Sem lactose</option><option>Sem glúten</option><option>Menos açúcar</option><option>Outra (explico nos detalhes)</option></select></label>
+    <label class="chk"><input type="checkbox" id="pres"> É para presente</label>
     <div class="ticket"><b>Sua mensagem</b><pre id="msg" aria-live="polite"></pre>
       <div class="cta"><button class="btn main" type="button" id="cp">Copiar mensagem</button><a class="btn ghost" href="https://ig.me/m/vopatydocevida">Abrir direct</a></div>
-      <p id="copied"></p></div>
+      <p id="copied" role="status"></p><p class="note">A Vó Paty confirma na conversa se consegue atender a data e a restrição pedida.</p></div>
   </form>
 </div></section>
 
@@ -286,9 +295,9 @@ html:not(.festa) .so-festa{display:none!important}
 
 <dialog id="lb" aria-label="Foto ampliada">
   <div id="lbph"></div>
-  <div class="lbbar"><p id="lbt"></p><button class="rb" id="pv" aria-label="Foto anterior">‹</button><button class="rb" id="nx" aria-label="Próxima foto">›</button><button class="rb" id="cl" aria-label="Fechar">×</button></div>
+  <div class="lbbar"><p id="lbt"></p><button class="btn main" type="button" id="lbq">Quero um parecido</button><button class="rb" id="pv" aria-label="Foto anterior">‹</button><button class="rb" id="nx" aria-label="Próxima foto">›</button><button class="rb" id="cl" aria-label="Fechar">×</button></div>
 </dialog>
 
-<script src="app.js?v=20261211"></script>
+<script src="app.js?v=20261212"></script>
 </body>
 </html>
