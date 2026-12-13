@@ -16,8 +16,6 @@ const P=[
 ];
 const CAT=[["todos","Todos",5,1,0],["infantil","Infantil",2,2,0],["festa","Aniversário",3,4,0],["casamento","Casamento",3,0,0],["times","Times",7,3,1],["caseiros","Caseiros",7,4,1],["doces","Docinhos",4,4,0]];
 
-const M=[[5,1,0],[2,2,0],[7,4,1],[2,4,0],[5,3,0],[4,4,0],[3,0,0],[6,0,0],[4,1,1]];
-document.getElementById("mosaic").innerHTML=[0,1,2].map(i=>`<div class="col">${M.slice(i*3,i*3+3).map(([s,c,r],k)=>ph(s,c,r,P.find(p=>p[1]==s&&p[2]==c&&p[3]==r)[4],k>1)).join("")}</div>`).join("");
 
 const hl=document.getElementById("hl"),grid=document.getElementById("grid"),count=document.getElementById("count");
 hl.innerHTML=CAT.map(([k,n,s,c,r])=>`<button type="button" data-k="${k}" aria-pressed="${k==="todos"}"><span class="ring">${ph(s,c,r,"")}</span>${n}</button>`).join("");
@@ -25,7 +23,7 @@ let list=P;
 const show=k=>{
   list=k==="todos"?P:P.filter(p=>p[0]===k);
   hl.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.k===k));
-  grid.innerHTML=list.map((p,i)=>`<button type="button" data-i="${i}" aria-label="Ampliar: ${p[4]}"><figure>${ph(p[1],p[2],p[3],p[4])}<figcaption>${p[4]}</figcaption></figure></button>`).join("");
+  grid.innerHTML=list.map((p,i)=>`<button type="button" data-i="${i}" aria-label="Ampliar: ${p[4]}"><figure>${ph(p[1],p[2],p[3],"")}<figcaption>${p[4]}</figcaption></figure></button>`).join("");
   count.textContent=`${list.length} ${list.length===1?"foto":"fotos"}`;
 };
 hl.addEventListener("click",e=>{const b=e.target.closest("button");if(b)show(b.dataset.k)});

@@ -1,0 +1,6 @@
+Fontes usadas neste site, todas sob a licença SIL Open Font License 1.1
+(https://openfontlicense.org), obtidas do Google Fonts:
+
+- Nunito Sans: Copyright The Nunito Sans Project Authors
+- Playfair Display: Copyright The Playfair Project Authors
+- Pacifico: Copyright The Pacifico Project Authors

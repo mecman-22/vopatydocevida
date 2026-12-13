@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vó Paty Doce Vida</title>
 <meta name="claude:search" content="Site da confeitaria Vó Paty Doce Vida, com fotos reais de bolos decorados, bolos de casamento, bolos de time, bolos caseiros e docinhos. A pessoa navega pela galeria filtrando por categoria como nos destaques do Instagram, vê o cardápio e monta a mensagem de encomenda para mandar no direct. Visual de vitrine de doceria, com fundo lilás, rosa framboesa e fotos grandes.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-3Pl7h8VZodJbsJWyj7qQiASsWAMnmLTIPz2wb9TZNhE='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="description" content="Bolos decorados, bolos de casamento, bolos de time, bolos caseiros e docinhos feitos à mão pela Vó Paty. Veja a galeria e faça sua encomenda pelo Instagram.">
 <link rel="canonical" href="https://mecman-22.github.io/vopatydocevida/">
@@ -25,11 +25,15 @@
 <link rel="icon" href="favicon.png" sizes="192x192" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#c2185b">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<script src="season.js?v=20261212"></script>
-<link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Playfair+Display:wght@700;800&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script>(function(){var d=new Date(),m=d.getMonth(),f=m===11||(m===0&&d.getDate()<=6);document.documentElement.classList.toggle("festa",f)})();</script>
+<link rel="preload" href="fonts/playfair-display.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/nunito-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/pacifico.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+/* Fontes hospedadas no próprio site (licença SIL OFL, ver fonts/LICENCAS.txt) */
+@font-face{font-family:"Nunito Sans";font-style:normal;font-weight:200 1000;font-stretch:100%;font-display:swap;src:url(fonts/nunito-sans.woff2) format("woff2");unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:"Playfair Display";font-style:normal;font-weight:400 900;font-display:swap;src:url(fonts/playfair-display.woff2) format("woff2");unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:Pacifico;font-style:normal;font-weight:400;font-display:swap;src:url(fonts/pacifico.woff2) format("woff2");unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
 /* VOICE festiva e caprichada, como a vitrine de uma doceria de bairro querida
    IDEA a vitrine da confeitaria: os próprios bolos da Vó Paty expostos lado a lado
    PICTURE mosaico grande das fotos reais, colunas desencontradas como bolos na prateleira
@@ -182,7 +186,7 @@ html:not(.festa) .so-festa{display:none!important}
 .lights circle{animation:tw 2.4s ease-in-out infinite}
 .lights circle:nth-of-type(3n){animation-delay:.8s}.lights circle:nth-of-type(3n+1){animation-delay:1.6s}
 @keyframes tw{0%,100%{opacity:1}50%{opacity:.35}}
-.cd{margin:22px 0 0;display:inline-flex;align-items:baseline;gap:8px;background:rgb(255 255 255/.08);border:1px solid rgb(242 201 107/.45);border-radius:16px;padding:10px 16px;font-weight:700}
+.cd{min-height:58px;margin:22px 0 0;display:inline-flex;align-items:baseline;gap:8px;background:rgb(255 255 255/.08);border:1px solid rgb(242 201 107/.45);border-radius:16px;padding:10px 16px;font-weight:700}
 .cd b{font:800 30px "Playfair Display",serif;color:#f2c96b}
 .natal{background:light-dark(#fff8ee,#241318)}
 .natal .nh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:10px 30px}
@@ -211,6 +215,7 @@ html:not(.festa) .so-festa{display:none!important}
   <div class="links"><a class="so-festa" href="#natal">Fim de ano</a><a href="#galeria">Galeria</a><a href="#cardapio">Cardápio</a><a href="#encomenda">Encomendar</a><a href="#duvidas">Dúvidas</a><a href="https://www.instagram.com/vopatydocevida/">Instagram</a></div>
 </div></nav>
 
+<main id="conteudo">
 <header class="band hero" id="inicio"><svg class="lights so-festa" viewBox="0 0 1200 46" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><path d="M0 6 Q150 40 300 6 Q450 40 600 6 Q750 40 900 6 Q1050 40 1200 6" fill="none" stroke="#2c0a17" stroke-width="2"/><rect x="35.5" y="11.4" width="4" height="5" fill="#2c0a17"/><circle cx="37.5" cy="19.4" r="6" fill="#f2c96b"/><rect x="110.5" y="19.9" width="4" height="5" fill="#2c0a17"/><circle cx="112.5" cy="27.9" r="6" fill="#ff6b8b"/><rect x="185.5" y="19.9" width="4" height="5" fill="#2c0a17"/><circle cx="187.5" cy="27.9" r="6" fill="#7fd18b"/><rect x="260.5" y="11.4" width="4" height="5" fill="#2c0a17"/><circle cx="262.5" cy="19.4" r="6" fill="#fff3e6"/><rect x="335.5" y="11.4" width="4" height="5" fill="#2c0a17"/><circle cx="337.5" cy="19.4" r="6" fill="#f2c96b"/><rect x="410.5" y="19.9" width="4" height="5" fill="#2c0a17"/><circle cx="412.5" cy="27.9" r="6" fill="#ff6b8b"/><rect x="485.5" y="19.9" width="4" height="5" fill="#2c0a17"/><circle cx="487.5" cy="27.9" r="6" fill="#7fd18b"/><rect x="560.5" y="11.4" width="4" height="5" fill="#2c0a17"/><circle cx="562.5" cy="19.4" r="6" fill="#fff3e6"/><rect x="635.5" y="11.4" width="4" height="5" fill="#2c0a17"/><circle cx="637.5" cy="19.4" r="6" fill="#f2c96b"/><rect x="710.5" y="19.9" width="4" height="5" fill="#2c0a17"/><circle cx="712.5" cy="27.9" r="6" fill="#ff6b8b"/><rect x="785.5" y="19.9" width="4" height="5" fill="#2c0a17"/><circle cx="787.5" cy="27.9" r="6" fill="#7fd18b"/><rect x="860.5" y="11.4" width="4" height="5" fill="#2c0a17"/><circle cx="862.5" cy="19.4" r="6" fill="#fff3e6"/><rect x="935.5" y="11.4" width="4" height="5" fill="#2c0a17"/><circle cx="937.5" cy="19.4" r="6" fill="#f2c96b"/><rect x="1010.5" y="19.9" width="4" height="5" fill="#2c0a17"/><circle cx="1012.5" cy="27.9" r="6" fill="#ff6b8b"/><rect x="1085.5" y="19.9" width="4" height="5" fill="#2c0a17"/><circle cx="1087.5" cy="27.9" r="6" fill="#7fd18b"/><rect x="1160.5" y="11.4" width="4" height="5" fill="#2c0a17"/><circle cx="1162.5" cy="19.4" r="6" fill="#fff3e6"/></svg><div class="wrap">
   <div>
     <h1><span class="nm">Vó Paty Doce Vida</span> <span class="so-festa">Um fim de ano mais doce</span><span class="so-normal">Bolos e doces que fazem a festa</span></h1>
@@ -220,7 +225,7 @@ html:not(.festa) .so-festa{display:none!important}
     <p class="cd so-festa" id="cd" aria-live="polite"></p>
     <ul class="tags so-normal"><li>Aniversário infantil</li><li>Casamento</li><li>Times de futebol</li><li>Docinhos</li><li>Bolos caseiros</li></ul>
   </div>
-  <div class="mosaic" id="mosaic" aria-label="Fotos de bolos da Vó Paty"></div>
+  <div class="mosaic" id="mosaic" role="group" aria-label="Fotos de bolos da Vó Paty"><div class="col"><div class="ph"><img src="img/p/5-1-0.webp" alt="Noivos dourados com rosas" width="270" height="360" decoding="async" fetchpriority="high"></div><div class="ph"><img src="img/p/2-2-0.webp" alt="Bluey do Vicente, 2 anos" width="270" height="360" decoding="async"></div><div class="ph"><img src="img/p/7-4-1.webp" alt="Morango com chantilly" width="270" height="360" decoding="async" loading="lazy"></div></div><div class="col"><div class="ph"><img src="img/p/2-4-0.webp" alt="Sofia, 4 anos" width="270" height="360" decoding="async"></div><div class="ph"><img src="img/p/5-3-0.webp" alt="Chocolate com Ferrero" width="270" height="360" decoding="async"></div><div class="ph"><img src="img/p/4-4-0.webp" alt="Donuts lilás" width="270" height="360" decoding="async" loading="lazy"></div></div><div class="col"><div class="ph"><img src="img/p/3-0-0.webp" alt="Três andares com dourado" width="270" height="360" decoding="async"></div><div class="ph"><img src="img/p/6-0-0.webp" alt="Safári de três andares" width="270" height="360" decoding="async"></div><div class="ph"><img src="img/p/4-1-1.webp" alt="Borboletas lilás, 9 anos" width="270" height="360" decoding="async" loading="lazy"></div></div></div>
 </div></header>
 
 <section class="band natal so-festa" id="natal"><div class="wrap">
@@ -287,6 +292,8 @@ html:not(.festa) .so-festa{display:none!important}
 
 <section class="band love"><p><span class="so-festa">Boas festas! Que <span class="ano">2027</span> seja doce</span><span class="so-normal">Aqui tudo é feito com amor</span></p></section>
 
+</main>
+
 <footer class="band"><div class="wrap">
   <div><a class="logo" href="#inicio"><span class="av"><img src="img/logo.webp" alt="" width="44" height="44" loading="lazy"></span><b>Vó Paty Doce Vida</b></a><p style="margin-top:12px">Bolos e doces artesanais. Feito com carinho, entregue com amor.</p></div>
   <div><h3>Encomendas</h3><p>Pelo direct do Instagram<br><a href="https://www.instagram.com/vopatydocevida/">@vopatydocevida</a></p></div>
@@ -298,6 +305,6 @@ html:not(.festa) .so-festa{display:none!important}
   <div class="lbbar"><p id="lbt"></p><button class="btn main" type="button" id="lbq">Quero um parecido</button><button class="rb" id="pv" aria-label="Foto anterior">‹</button><button class="rb" id="nx" aria-label="Próxima foto">›</button><button class="rb" id="cl" aria-label="Fechar">×</button></div>
 </dialog>
 
-<script src="app.js?v=20261212"></script>
+<script src="app.js?v=20261213"></script>
 </body>
 </html>
