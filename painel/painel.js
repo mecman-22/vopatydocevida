@@ -2,11 +2,13 @@
 // Painel de preços da Vó Paty.
 // Os dados ficam só neste aparelho (localStorage), criptografados com AES-GCM.
 // A chave vem da senha (PBKDF2-SHA256, 600 mil rodadas) e nunca é gravada.
+// Proteções: senha forte, freio de tentativas, trava automática, aviso de tentativas erradas
+// e nada é apagado ou trocado pela tela de senha sem a senha.
 {
 if (window.top !== window.self) { document.body.textContent = ""; throw new Error("painel não abre dentro de outra página"); }
 
 const $ = s => document.querySelector(s);
-const KEY = "vpPainel", IT = 600000, BLOQUEIO_MIN = 10;
+const KEY = "vpPainel", IT = 600000, BLOQUEIO_MIN = 5, FORA_SEG = 60;
 const te = new TextEncoder(), td = new TextDecoder();
 const b64 = buf => { const u = new Uint8Array(buf); let s = ""; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
 const ub = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
@@ -69,7 +71,10 @@ const inicial = () => {
 };
 
 // ---------- cofre ----------
-let key = null, salt = null, D = null, tSave = null, tIdle = null;
+// KEY: dados atuais. ANT: dados guardados à parte depois de um "Esqueci a senha" (nunca são apagados sem a senha).
+// META: contagem de tentativas erradas, fora da criptografia, para o freio de tentativas.
+const ANT = KEY + "Ant", META = KEY + "Meta", MAX_ANT = 5;
+let key = null, salt = null, D = null, tSave = null, tIdle = null, modo = "entrar";
 const derivar = async (pw, s, it) => {
   const k = await crypto.subtle.importKey("raw", te.encode(pw), "PBKDF2", false, ["deriveKey"]);
   return crypto.subtle.deriveKey({ name: "PBKDF2", salt: s, iterations: it, hash: "SHA-256" }, k, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
@@ -81,87 +86,167 @@ const selar = async () => {
 };
 const valido = o => o && o.app === "vopaty-precos" && typeof o.s === "string" && typeof o.i === "string" && typeof o.c === "string" && Number.isInteger(o.it) && o.it >= 100000;
 const abrir = async (txt, pw) => {
-  const o = JSON.parse(txt);
+  let o; try { o = JSON.parse(txt); } catch { throw new Error("formato"); }
   if (!valido(o)) throw new Error("formato");
   const s = ub(o.s), k = await derivar(pw, s, o.it);
-  const p = await crypto.subtle.decrypt({ name: "AES-GCM", iv: ub(o.i) }, k, ub(o.c));
+  let p; try { p = await crypto.subtle.decrypt({ name: "AES-GCM", iv: ub(o.i) }, k, ub(o.c)); } catch { throw new Error("senha"); }
   return { k, s, d: JSON.parse(td.decode(p)) };
 };
 const gravarJa = async () => { clearTimeout(tSave); tSave = null; if (key && D) localStorage.setItem(KEY, await selar()); };
 const salvar = () => { clearTimeout(tSave); tSave = setTimeout(gravarJa, 400); };
 addEventListener("pagehide", () => { if (tSave) gravarJa(); });
+const lerAnt = () => { try { const a = JSON.parse(localStorage.getItem(ANT) || "[]"); return Array.isArray(a) ? a.filter(x => typeof x === "string") : []; } catch { return []; } };
+const guardarAnt = blob => { const a = lerAnt(); if (a.length >= MAX_ANT) return false; a.push(blob); localStorage.setItem(ANT, JSON.stringify(a)); return true; };
+
+// ---------- freio de tentativas erradas ----------
+// Até 4 erros, tudo normal. Do 5º em diante, espera 30 s, depois 1, 2, 4... minutos, até 30 min.
+const meta = () => { try { const m = JSON.parse(localStorage.getItem(META)); return m && typeof m.f === "number" ? m : { f: 0, ate: 0 }; } catch { return { f: 0, ate: 0 }; } };
+const espera = () => Math.max(0, (meta().ate || 0) - Date.now());
+const errou = () => { const m = meta(); m.f += 1; if (m.f >= 5) m.ate = Date.now() + Math.min(30000 * 2 ** (m.f - 5), 30 * 60000); localStorage.setItem(META, JSON.stringify(m)); };
+const acertou = () => { const f = meta().f; localStorage.setItem(META, JSON.stringify({ f: 0, ate: 0 })); return f; };
+const tempo = ms => { const s = Math.ceil(ms / 1000); return s < 60 ? `${s} segundos` : `${Math.ceil(s / 60)} min`; };
+const msgEspera = () => `Muitas tentativas com senha errada. Espere ${tempo(espera())} para tentar de novo.`;
+// Confere a senha de quem já está dentro, antes de trocar a senha ou apagar tudo.
+const conferir = async pw => {
+  await gravarJa();
+  try { await abrir(localStorage.getItem(KEY), pw); acertou(); return true; }
+  catch { errou(); return false; }
+};
+
+// ---------- senha forte ----------
+const fraca = pw => {
+  const l = pw.toLowerCase();
+  if (pw.length < 10) return "A senha precisa ter pelo menos 10 caracteres.";
+  if (new Set(l).size < 5) return "A senha repete muito os mesmos caracteres.";
+  if (/^\d+$/.test(pw) && pw.length < 14) return "Só números é fácil de adivinhar. Misture letras ou use uma frase.";
+  if (["vopaty", "docevida", "senha", "password", "123456", "654321", "qwerty", "abcdef"].some(p => l.includes(p))) return "Fácil de adivinhar: evite o nome da confeitaria, a palavra senha e sequências como 123456.";
+  return "";
+};
+const dicaForca = (inp, out) => inp.addEventListener("input", () => {
+  if (inp.id === "s1" && modo !== "criar") return;
+  const m = inp.value ? fraca(inp.value) : "";
+  out.textContent = inp.value ? (m || "Senha boa.") : "";
+  out.className = m ? "hint falta" : "hint ok";
+});
 
 // ---------- tela de senha ----------
 const trava = $("#trava"), app = $("#app"), ferr = $("#ferr");
-const telaTrava = () => {
-  const tem = !!localStorage.getItem(KEY);
-  $("#tmsg").textContent = tem ? "Digite sua senha para abrir." : "Primeiro acesso neste aparelho: crie uma senha com pelo menos 8 caracteres. Anote num lugar seguro, porque sem ela não dá para abrir os dados.";
-  $("#l2").hidden = tem; $("#s2").required = !tem;
-  $("#s1").autocomplete = tem ? "current-password" : "new-password";
-  $("#entrar").textContent = tem ? "Entrar" : "Criar senha e entrar";
+const TXT = {
+  entrar: ["Digite sua senha para abrir.", "Entrar"],
+  recuperar: ["Os dados deste aparelho foram guardados à parte depois de um “Esqueci a senha”. Se lembrar a senha antiga, digite aqui para recuperar tudo.", "Recuperar meus dados"],
+  criar: ["Crie uma senha com pelo menos 10 caracteres. Dica: uma frase de 3 ou 4 palavras que só você saiba. Anote num lugar seguro, porque sem ela não dá para abrir os dados.", "Criar senha e entrar"]
+};
+const telaTrava = forcar => {
+  const tem = !!localStorage.getItem(KEY), ant = lerAnt().length;
+  modo = tem ? "entrar" : forcar === "criar" ? "criar" : ant ? "recuperar" : "criar";
+  $("#tmsg").textContent = TXT[modo][0];
+  $("#entrar").textContent = TXT[modo][1];
+  $("#l2").hidden = modo !== "criar"; $("#s2").required = modo === "criar";
+  $("#s1").autocomplete = modo === "criar" ? "new-password" : "current-password";
   $("#esqueci").hidden = !tem;
-  $("#s1").value = $("#s2").value = ""; ferr.textContent = "";
+  $("#zero").hidden = modo !== "recuperar";
+  $("#limp").hidden = tem;
+  $("#s1").value = $("#s2").value = ""; ferr.textContent = ""; $("#forca").textContent = "";
   trava.hidden = false; app.hidden = true;
+  $("#entrar").disabled = false;
+  if (espera()) mostrarEspera();
   $("#s1").focus();
 };
-const entrarNoPainel = () => {
+const mostrarEspera = () => {
+  if (trava.hidden) return;
+  const btn = $("#entrar");
+  if (espera()) { btn.disabled = true; ferr.textContent = msgEspera(); setTimeout(mostrarEspera, 1000); }
+  else if (btn.disabled) { btn.disabled = false; ferr.textContent = ""; }
+};
+const quando = t => new Date(t).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).replace(",", " às");
+const entrarNoPainel = (ult, falhas) => {
   trava.hidden = true; app.hidden = false;
+  const u = $("#ultimo");
+  u.textContent = (ult ? `Último acesso: ${quando(ult)}.` : "Primeiro acesso.") + (falhas ? ` Atenção: ${falhas} ${falhas === 1 ? "tentativa" : "tentativas"} com senha errada desde então. Se não foi você, troque a senha na aba Custos.` : "");
+  u.className = falhas ? "aviso" : "hint";
   navigator.storage?.persist?.();
   aba("calc"); acordar();
 };
 const trancar = async () => {
   await gravarJa();
   key = salt = D = null;
-  ["#ritens", "#rtab", "#rpreco", "#rall", "#rmini", "#tlist", "#ocres", "#ocpend", "#mlist", "#flist", "#rsel", "#raviso"].forEach(s => $(s).innerHTML = "");
+  ["#ritens", "#rtab", "#rpreco", "#rall", "#rmini", "#tlist", "#ocres", "#ocpend", "#mlist", "#flist", "#rsel", "#raviso", "#ultimo"].forEach(s => $(s).innerHTML = "");
   app.querySelectorAll("input").forEach(i => { if (i.type !== "file") i.value = ""; });
   telaTrava();
 };
+// Tranca sozinho: depois de alguns minutos parado, ou se ficar um tempo fora do painel.
 const acordar = () => { clearTimeout(tIdle); if (key) tIdle = setTimeout(trancar, BLOQUEIO_MIN * 60000); };
 ["pointerdown", "keydown", "input"].forEach(e => addEventListener(e, acordar, { passive: true }));
+let saiuEm = 0;
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { saiuEm = Date.now(); document.body.classList.add("fora"); if (key) gravarJa(); }
+  else { document.body.classList.remove("fora"); if (key && Date.now() - saiuEm > FORA_SEG * 1000) trancar(); }
+});
 
 $("#ft").addEventListener("submit", async e => {
   e.preventDefault();
-  const pw = $("#s1").value, salvo = localStorage.getItem(KEY);
-  const btn = $("#entrar"); btn.disabled = true; ferr.textContent = "Abrindo...";
+  if (espera()) return mostrarEspera();
+  const pw = $("#s1").value, btn = $("#entrar"); btn.disabled = true; ferr.textContent = "Abrindo...";
   try {
-    if (salvo) {
-      const r = await abrir(salvo, pw);
+    if (modo === "entrar") {
+      const r = await abrir(localStorage.getItem(KEY), pw).catch(err => { if (err.message === "senha") errou(); throw err; });
       key = r.k; salt = r.s; D = migrar(r.d);
+    } else if (modo === "recuperar") {
+      const ant = lerAnt(); let r = null, achou = -1;
+      for (let i = ant.length - 1; i >= 0 && achou < 0; i--) { try { r = await abrir(ant[i], pw); achou = i; } catch { /* tenta a próxima */ } }
+      if (achou < 0) { errou(); throw new Error("senha"); }
+      key = r.k; salt = r.s; D = migrar(r.d);
+      await gravarJa();
+      ant.splice(achou, 1); localStorage.setItem(ANT, JSON.stringify(ant));
     } else {
-      if (pw.length < 8) throw new Error("curta");
-      if (pw !== $("#s2").value) throw new Error("diferente");
+      const m = fraca(pw); if (m) throw new Error(m);
+      if (pw !== $("#s2").value) throw new Error("As duas senhas não são iguais.");
       salt = crypto.getRandomValues(new Uint8Array(16));
       key = await derivar(pw, salt, IT); D = inicial();
       await gravarJa();
     }
-    ferr.textContent = ""; entrarNoPainel();
+    const falhas = acertou(), ult = D.ult;
+    D.ult = Date.now(); salvar();
+    ferr.textContent = ""; entrarNoPainel(ult, falhas);
   } catch (err) {
     key = salt = D = null;
-    ferr.textContent = err.message === "curta" ? "A senha precisa ter pelo menos 8 caracteres."
-      : err.message === "diferente" ? "As duas senhas não são iguais."
-      : err.message === "formato" ? "Os dados salvos estão num formato que o painel não reconhece."
-      : "Senha incorreta.";
-  } finally { btn.disabled = false; }
-});
-$("#esqueci").addEventListener("click", () => {
-  if (confirm("Sem a senha não é possível abrir os dados. Quer apagar tudo deste aparelho e começar de novo? Se você tem uma cópia salva, poderá restaurá-la depois com a senha daquela cópia.")) {
-    localStorage.removeItem(KEY); telaTrava();
+    ferr.textContent = err.message === "senha" ? "Senha incorreta." : err.message === "formato" ? "Os dados salvos estão num formato que o painel não reconhece." : err.message;
+  } finally {
+    btn.disabled = false;
+    if (espera()) mostrarEspera();
   }
 });
-const importar = async (inp, depois) => {
+dicaForca($("#s1"), $("#forca"));
+$("#esqueci").addEventListener("click", () => {
+  const atual = localStorage.getItem(KEY); if (!atual) return;
+  if (lerAnt().length >= MAX_ANT) { alert("Este aparelho já tem muitos dados guardados à parte. Entre com a senha atual ou fale com quem fez o painel."); return; }
+  const r = prompt("Sem a senha não dá para abrir os dados. Eles não serão apagados: ficam guardados à parte, trancados, e voltam se você lembrar a senha.\n\nPara continuar, digite ESQUECI");
+  if ((r || "").trim().toUpperCase() !== "ESQUECI") return;
+  guardarAnt(atual); localStorage.removeItem(KEY); telaTrava();
+});
+$("#zero").addEventListener("click", () => telaTrava("criar"));
+// Restaurar uma cópia pela tela de senha só é possível quando o aparelho não tem dados.
+// Com dados, é preciso entrar primeiro, e os dados atuais ficam guardados à parte.
+const importar = async (inp, dentro) => {
   const f = inp.files[0]; inp.value = "";
   if (!f) return;
-  try {
-    const txt = await f.text();
-    if (!valido(JSON.parse(txt))) throw 0;
-    if (localStorage.getItem(KEY) && !confirm("Restaurar a cópia vai substituir os dados deste aparelho. Continuar?")) return;
-    clearTimeout(tSave); tSave = null; key = salt = D = null;
-    localStorage.setItem(KEY, txt);
-    depois();
-  } catch { alert("Esse arquivo não é uma cópia do painel de preços."); }
+  let txt;
+  try { txt = await f.text(); if (!valido(JSON.parse(txt))) throw 0; }
+  catch { alert("Esse arquivo não é uma cópia do painel de preços."); return; }
+  const atual = localStorage.getItem(KEY);
+  if (atual && !dentro) return;
+  if (atual) {
+    if (!confirm("Restaurar a cópia vai trocar os dados deste aparelho. Os dados de agora ficam guardados à parte, trancados com a senha atual. Continuar?")) return;
+    await gravarJa();
+    if (!guardarAnt(localStorage.getItem(KEY)) && !confirm("Não há mais espaço para guardar os dados atuais à parte. Eles serão substituídos de vez. Continuar mesmo assim?")) return;
+  }
+  clearTimeout(tSave); tSave = null; key = salt = D = null;
+  localStorage.setItem(KEY, txt);
+  telaTrava();
+  $("#tmsg").textContent = "Cópia restaurada. Digite a senha que era usada quando a cópia foi salva.";
 };
-$("#imp1").addEventListener("change", e => importar(e.target, () => { telaTrava(); $("#tmsg").textContent = "Cópia restaurada. Digite a senha que era usada quando a cópia foi salva."; }));
-$("#imp2").addEventListener("change", e => importar(e.target, () => { telaTrava(); $("#tmsg").textContent = "Cópia restaurada. Digite a senha que era usada quando a cópia foi salva."; }));
+$("#imp1").addEventListener("change", e => importar(e.target, false));
+$("#imp2").addEventListener("change", e => importar(e.target, true));
 $("#trancar").addEventListener("click", trancar);
 
 // ---------- abas ----------
@@ -394,21 +479,31 @@ $("#exp").addEventListener("click", async () => {
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   $("#cmsg").textContent = "Cópia salva. Guarde o arquivo num lugar seguro (e-mail para você, Google Drive, pen drive).";
 });
+dicaForca($("#n1"), $("#smsg"));
 $("#fsenha").addEventListener("submit", async e => {
   e.preventDefault();
-  const a = $("#n1").value, b = $("#n2").value, out = $("#smsg");
-  if (a.length < 8) { out.textContent = "A nova senha precisa ter pelo menos 8 caracteres."; return; }
-  if (a !== b) { out.textContent = "As duas senhas não são iguais."; return; }
+  const atual = $("#n0").value, a = $("#n1").value, b = $("#n2").value, out = $("#smsg");
+  out.className = "hint falta";
+  if (espera()) { out.textContent = msgEspera(); return; }
+  const m = fraca(a); if (m) { out.textContent = m; return; }
+  if (a !== b) { out.textContent = "As duas senhas novas não são iguais."; return; }
+  if (!(await conferir(atual))) { out.textContent = espera() ? msgEspera() : "A senha atual está errada."; return; }
   salt = crypto.getRandomValues(new Uint8Array(16));
   key = await derivar(a, salt, IT);
   await gravarJa();
-  $("#n1").value = $("#n2").value = "";
-  out.textContent = "Senha trocada. Cópias antigas continuam abrindo com a senha antiga.";
+  $("#n0").value = $("#n1").value = $("#n2").value = "";
+  out.className = "ok";
+  out.textContent = "Senha trocada. Cópias salvas antes continuam abrindo com a senha antiga.";
 });
-$("#apagar").addEventListener("click", () => {
-  if (!confirm("Apagar todos os materiais, receitas e custos deste aparelho? Isso não tem volta, a não ser que você tenha uma cópia salva.")) return;
+$("#fapagar").addEventListener("submit", async e => {
+  e.preventDefault();
+  const out = $("#amsg");
+  if (espera()) { out.textContent = msgEspera(); return; }
+  if (!confirm("Apagar de vez todos os materiais, receitas e custos deste aparelho, inclusive os guardados à parte? Isso não tem volta, a não ser que você tenha uma cópia salva.")) return;
+  if (!(await conferir($("#n9").value))) { out.textContent = espera() ? msgEspera() : "Senha errada. Nada foi apagado."; return; }
   clearTimeout(tSave); tSave = null; key = salt = D = null;
-  localStorage.removeItem(KEY); telaTrava();
+  [KEY, ANT, META].forEach(k => localStorage.removeItem(k));
+  telaTrava();
 });
 
 if (!window.crypto?.subtle) { $("#tmsg").textContent = "Este navegador não tem o recurso de segurança necessário. Abra o painel pelo endereço com https."; $("#ft").querySelectorAll("input,button").forEach(x => x.disabled = true); }

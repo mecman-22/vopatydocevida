@@ -90,6 +90,8 @@ header.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-conte
 @media(max-width:600px){h1{font-size:24px}.brand img{width:38px;height:38px}}
 .irow.trow{grid-template-columns:2fr 1fr 1fr auto}
 @media(max-width:600px){.irow.trow{grid-template-columns:1fr 1fr auto}.irow.trow label:first-child{grid-column:1/-1}}
+body.fora #app{visibility:hidden}
+details summary{cursor:pointer;display:inline-block}
 [hidden]{display:none!important}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 </style>
@@ -102,12 +104,14 @@ header.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-conte
     <h1>Painel de preços</h1>
     <p id="tmsg" class="hint"></p>
     <input type="text" name="username" value="Vó Paty" autocomplete="username" hidden>
-    <label>Senha<input type="password" id="s1" required minlength="8"></label>
-    <label id="l2">Repita a senha<input type="password" id="s2" autocomplete="new-password" minlength="8"></label>
+    <label>Senha<input type="password" id="s1" required></label>
+    <p id="forca" class="hint" aria-live="polite"></p>
+    <label id="l2">Repita a senha<input type="password" id="s2" autocomplete="new-password"></label>
     <button class="btn" id="entrar" type="submit">Entrar</button>
     <p id="ferr" role="alert"></p>
     <button type="button" class="lnk" id="esqueci">Esqueci a senha</button>
-    <label class="hint">Tem uma cópia salva de outro aparelho?<input type="file" id="imp1" accept=".json,application/json"></label>
+    <button type="button" class="lnk" id="zero">Começar do zero com uma senha nova</button>
+    <label class="hint" id="limp">Tem uma cópia salva de outro aparelho?<input type="file" id="imp1" accept=".json,application/json"></label>
     <p class="hint">Os preços ficam guardados só neste aparelho, trancados com a sua senha. Nada é enviado para a internet.</p>
   </form>
 </div>
@@ -118,6 +122,7 @@ header.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-conte
     <div class="brand"><img src="../img/logo.webp" alt="" width="44" height="44"><h1>Painel de preços</h1></div>
     <button class="btn ghost small" id="trancar" type="button">Trancar</button>
   </header>
+  <p id="ultimo" class="hint" role="status" style="margin-top:8px"></p>
   <div class="tabs" role="tablist" aria-label="Partes do painel">
     <button role="tab" id="b-calc" aria-controls="t-calc" aria-selected="true" type="button">Calcular</button>
     <button role="tab" id="b-mat" aria-controls="t-mat" aria-selected="false" type="button">Materiais</button>
@@ -242,12 +247,28 @@ header.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-conte
         <p id="cmsg" class="ok" role="status"></p>
         <form id="fsenha" class="g2">
           <input type="text" name="username" value="Vó Paty" autocomplete="username" hidden>
-          <label>Nova senha<input type="password" id="n1" autocomplete="new-password" minlength="8"></label>
-          <label>Repita a nova senha<input type="password" id="n2" autocomplete="new-password" minlength="8"></label>
+          <label>Senha atual<input type="password" id="n0" autocomplete="current-password"></label>
+          <label>Nova senha<input type="password" id="n1" autocomplete="new-password"></label>
+          <label>Repita a nova senha<input type="password" id="n2" autocomplete="new-password"></label>
           <button class="btn ghost small" type="submit" style="align-self:end">Trocar senha</button>
         </form>
         <p id="smsg" role="status"></p>
-        <button type="button" class="lnk" id="apagar">Apagar todos os dados deste aparelho</button>
+        <details><summary class="lnk">Apagar todos os dados deste aparelho</summary>
+          <form id="fapagar" class="g2" style="margin-top:8px">
+            <input type="text" name="username" value="Vó Paty" autocomplete="username" hidden>
+            <label>Sua senha, para confirmar<input type="password" id="n9" autocomplete="current-password"></label>
+            <button class="btn ghost small" type="submit" style="align-self:end">Apagar tudo</button>
+          </form>
+          <p id="amsg" class="hint falta" role="status"></p>
+        </details>
+        <h3>Como o painel protege seus dados</h3>
+        <ul class="src">
+          <li>Seus dados ficam só neste aparelho, trancados com criptografia AES de 256 bits. A senha nunca é gravada nem enviada para lugar nenhum.</li>
+          <li>Depois de 5 tentativas com senha errada, o painel faz esperar cada vez mais (de 30 segundos até 30 minutos).</li>
+          <li>Ao entrar, você vê o último acesso e quantas vezes erraram a senha desde então.</li>
+          <li>O painel tranca sozinho depois de 5 minutos parado ou de 1 minuto fora dele. Ao trocar de aplicativo, a tela fica escondida.</li>
+          <li>Pela tela de senha, ninguém apaga nem troca seus dados: o "Esqueci a senha" só guarda os dados à parte, e trocar a senha ou apagar tudo pede a senha atual.</li>
+        </ul>
       </div>
       <div class="card">
         <h3>De onde vêm os valores iniciais</h3>
@@ -264,6 +285,6 @@ header.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-conte
 </div>
 </div>
 
-<script src="painel.js?v=20261216b"></script>
+<script src="painel.js?v=20261216c"></script>
 </body>
 </html>
