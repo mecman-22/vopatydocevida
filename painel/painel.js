@@ -8,6 +8,7 @@
 if (window.top !== window.self) { document.body.textContent = ""; throw new Error("painel não abre dentro de outra página"); }
 
 const $ = s => document.querySelector(s);
+const TOKEN_OK = /^github_pat_[A-Za-z0-9_]{20,255}$/;
 const KEY = "vpPainel", IT = 600000, BLOQUEIO_MIN = 5, FORA_SEG = 60;
 const te = new TextEncoder(), td = new TextDecoder();
 const b64 = buf => { const u = new Uint8Array(buf); let s = ""; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
@@ -50,6 +51,32 @@ const migrar = d => {
   return d;
 };
 const pubInicial = () => ({ on: false, nome: "", cat: "", d: "", modo: "total", apartir: false });
+// Confere os dados abertos (do aparelho ou de uma cópia): só aceita os campos e tipos esperados.
+// Assim um arquivo adulterado não consegue colocar nada estranho na página.
+const sanear = d => {
+  const base = inicial(), o = d && typeof d === "object" ? d : {};
+  const S = (v, n = 120) => typeof v === "string" ? v.slice(0, n) : "";
+  const N = v => typeof v === "number" && Number.isFinite(v) ? v : null;
+  const ID = v => typeof v === "string" && /^\w{1,24}$/.test(v) ? v : uid();
+  const L = (v, max) => Array.isArray(v) ? v.slice(0, max).filter(x => x && typeof x === "object") : null;
+  const mat = (L(o.mat, 500) || base.mat).map(m => ({ id: ID(m.id), n: S(m.n, 80), preco: N(m.preco), qtd: N(m.qtd), un: Object.hasOwn(UN, m.un) ? m.un : "g" }));
+  const rec = (L(o.rec, 300) || base.rec).map(r => {
+    const x = { id: ID(r.id), n: S(r.n, 80), rende: N(r.rende), ru: S(r.ru, 40),
+      itens: (L(r.itens, 100) || []).map(i => ({ m: typeof i.m === "string" && /^\w{0,24}$/.test(i.m) ? i.m : "", q: N(i.q) })),
+      forno: N(r.forno), boca: N(r.boca), bat: N(r.bat), agua: N(r.agua), horas: N(r.horas), lucro: N(r.lucro) };
+    if (r.pub && typeof r.pub === "object") x.pub = { on: r.pub.on === true, nome: S(r.pub.nome, 80), cat: S(r.pub.cat, 40), d: S(r.pub.d, 140), modo: r.pub.modo === "unidade" ? "unidade" : "total", apartir: r.pub.apartir === true };
+    return x;
+  });
+  const c0 = o.cfg && typeof o.cfg === "object" ? o.cfg : {}, cfg = {};
+  for (const k of ["kwh", "botijao", "kgB", "aguaM3", "fornoKgH", "fornoW", "bocaKgH", "batW", "hora", "encMes", "taxa"]) cfg[k] = N(c0[k]) ?? base.cfg[k];
+  cfg.fornoTipo = c0.fornoTipo === "eletrico" ? "eletrico" : "gas";
+  cfg.fixos = (L(c0.fixos, 50) || base.cfg.fixos).map(f => ({ id: ID(f.id), n: S(f.n, 80), v: N(f.v) }));
+  if (c0.oc && typeof c0.oc === "object") { cfg.oc = {}; for (const k of Object.keys(ocInicial())) cfg.oc[k] = N(c0.oc[k]) ?? 0; }
+  const fe = L(c0.ferr, 100); if (fe) cfg.ferr = fe.map(f => ({ id: ID(f.id), n: S(f.n, 80), preco: N(f.preco), meses: N(f.meses) }));
+  const out = { v: 1, cur: S(o.cur, 24), mat, rec, cfg, ult: N(o.ult), copia: N(o.copia) };
+  if (o.gh && typeof o.gh === "object") out.gh = { token: typeof o.gh.token === "string" && TOKEN_OK.test(o.gh.token) ? o.gh.token : "", pub: S(o.gh.pub, 200000), em: N(o.gh.em) || 0 };
+  return migrar(out);
+};
 const M = (n, qtd, un) => ({ id: uid(), n, preco: null, qtd, un });
 const inicial = () => {
   const mat = [
@@ -95,7 +122,13 @@ const abrir = async (txt, pw) => {
   let p; try { p = await crypto.subtle.decrypt({ name: "AES-GCM", iv: ub(o.i) }, k, ub(o.c)); } catch { throw new Error("senha"); }
   return { k, s, d: JSON.parse(td.decode(p)) };
 };
-const gravarJa = async () => { clearTimeout(tSave); tSave = null; if (key && D) localStorage.setItem(KEY, await selar()); };
+const gravarJa = async () => {
+  clearTimeout(tSave); tSave = null;
+  if (!key || !D) return;
+  try { localStorage.setItem(KEY, await selar()); }
+  catch { const l = $("#lembrete"); l.className = "aviso"; l.textContent = "Não foi possível salvar neste aparelho (memória cheia ou navegador bloqueando). Salve uma cópia na aba Custos agora."; }
+};
+const guardarMeta = m => { try { localStorage.setItem(META, JSON.stringify(m)); } catch { /* sem espaço: o freio continua valendo nesta visita */ } };
 const salvar = () => { clearTimeout(tSave); tSave = setTimeout(gravarJa, 400); if (D?.gh) agendarPub(); };
 addEventListener("pagehide", () => { if (tSave) gravarJa(); });
 const lerAnt = () => { try { const a = JSON.parse(localStorage.getItem(ANT) || "[]"); return Array.isArray(a) ? a.filter(x => typeof x === "string") : []; } catch { return []; } };
@@ -105,8 +138,8 @@ const guardarAnt = blob => { const a = lerAnt(); if (a.length >= MAX_ANT) return
 // Até 4 erros, tudo normal. Do 5º em diante, espera 30 s, depois 1, 2, 4... minutos, até 30 min.
 const meta = () => { try { const m = JSON.parse(localStorage.getItem(META)); return m && typeof m.f === "number" ? m : { f: 0, ate: 0 }; } catch { return { f: 0, ate: 0 }; } };
 const espera = () => Math.max(0, (meta().ate || 0) - Date.now());
-const errou = () => { const m = meta(); m.f += 1; if (m.f >= 5) m.ate = Date.now() + Math.min(30000 * 2 ** (m.f - 5), 30 * 60000); localStorage.setItem(META, JSON.stringify(m)); };
-const acertou = () => { const f = meta().f; localStorage.setItem(META, JSON.stringify({ f: 0, ate: 0 })); return f; };
+const errou = () => { const m = meta(); m.f += 1; if (m.f >= 5) m.ate = Date.now() + Math.min(30000 * 2 ** (m.f - 5), 30 * 60000); guardarMeta(m); };
+const acertou = () => { const f = meta().f; guardarMeta({ f: 0, ate: 0 }); return f; };
 const tempo = ms => { const s = Math.ceil(ms / 1000); return s < 60 ? `${s} segundos` : `${Math.ceil(s / 60)} min`; };
 const msgEspera = () => `Muitas tentativas com senha errada. Espere ${tempo(espera())} para tentar de novo.`;
 // Confere a senha de quem já está dentro, antes de trocar a senha ou apagar tudo.
@@ -167,6 +200,8 @@ const entrarNoPainel = (ult, falhas) => {
   const u = $("#ultimo");
   u.textContent = (ult ? `Último acesso: ${quando(ult)}.` : "Primeiro acesso.") + (falhas ? ` Atenção: ${falhas} ${falhas === 1 ? "tentativa" : "tentativas"} com senha errada desde então. Se não foi você, troque a senha na aba Custos.` : "");
   u.className = falhas ? "aviso" : "hint";
+  const dias = D.copia ? Math.floor((Date.now() - D.copia) / 864e5) : null, l = $("#lembrete");
+  l.className = "hint"; l.textContent = dias == null ? "Você ainda não salvou nenhuma cópia de segurança. Salve uma na aba Custos." : dias > 14 ? `Sua última cópia de segurança tem ${dias} dias. Salve uma nova na aba Custos.` : "";
   navigator.storage?.persist?.();
   aba("calc"); acordar();
   if (D.gh.token) agendarPub();
@@ -176,7 +211,7 @@ const trancar = async () => {
   if (D && pendente()) await publicar();
   await gravarJa();
   key = salt = D = null;
-  ["#ritens", "#rtab", "#rpreco", "#rall", "#rmini", "#tlist", "#ocres", "#ocpend", "#mlist", "#flist", "#rsel", "#raviso", "#ultimo", "#pubprev", "#pubst", "#ghst"].forEach(s => $(s).innerHTML = "");
+  ["#ritens", "#rtab", "#rpreco", "#rall", "#rmini", "#tlist", "#ocres", "#ocpend", "#mlist", "#flist", "#rsel", "#raviso", "#ultimo", "#lembrete", "#pubprev", "#pubst", "#ghst"].forEach(s => $(s).innerHTML = "");
   app.querySelectorAll("input").forEach(i => { if (i.type !== "file") i.value = ""; });
   telaTrava();
 };
@@ -196,12 +231,12 @@ $("#ft").addEventListener("submit", async e => {
   try {
     if (modo === "entrar") {
       const r = await abrir(localStorage.getItem(KEY), pw).catch(err => { if (err.message === "senha") errou(); throw err; });
-      key = r.k; salt = r.s; D = migrar(r.d);
+      key = r.k; salt = r.s; D = sanear(r.d);
     } else if (modo === "recuperar") {
       const ant = lerAnt(); let r = null, achou = -1;
       for (let i = ant.length - 1; i >= 0 && achou < 0; i--) { try { r = await abrir(ant[i], pw); achou = i; } catch { /* tenta a próxima */ } }
       if (achou < 0) { errou(); throw new Error("senha"); }
-      key = r.k; salt = r.s; D = migrar(r.d);
+      key = r.k; salt = r.s; D = sanear(r.d);
       await gravarJa();
       ant.splice(achou, 1); localStorage.setItem(ANT, JSON.stringify(ant));
     } else {
@@ -236,6 +271,7 @@ $("#zero").addEventListener("click", () => telaTrava("criar"));
 const importar = async (inp, dentro) => {
   const f = inp.files[0]; inp.value = "";
   if (!f) return;
+  if (f.size > 5e6) { alert("Esse arquivo é grande demais para ser uma cópia do painel."); return; }
   let txt;
   try { txt = await f.text(); if (!valido(JSON.parse(txt))) throw 0; }
   catch { alert("Esse arquivo não é uma cópia do painel de preços."); return; }
@@ -465,7 +501,7 @@ const atualizarPub = () => {
 $("#ghform").addEventListener("submit", async e => {
   e.preventDefault();
   const t = $("#ghtoken").value.trim(), out = $("#ghst");
-  if (!/^(github_pat_|ghp_)[A-Za-z0-9_]{20,}$/.test(t)) { out.className = "aviso"; out.textContent = "Isso não parece uma chave do GitHub. Ela começa com github_pat_."; return; }
+  if (!TOKEN_OK.test(t)) { out.className = "aviso"; out.textContent = t.startsWith("ghp_") ? "Essa é uma chave antiga, que dá acesso a toda a conta. Crie uma chave do tipo fine-grained (começa com github_pat_), limitada ao repositório do site." : "Isso não parece uma chave do GitHub. Ela começa com github_pat_."; return; }
   D.gh.token = t; $("#ghtoken").value = ""; salvar();
   await publicar(true);
   if (pubEstado === "erro") { D.gh.token = ""; salvar(); }
@@ -523,7 +559,7 @@ const renderCfg = () => {
   const c = D.cfg;
   document.querySelectorAll("[data-c]").forEach(el => el.value = typeof c[el.dataset.c] === "number" ? nf(c[el.dataset.c]) : c[el.dataset.c]);
   document.querySelectorAll("[data-so]").forEach(el => el.hidden = el.dataset.so !== c.fornoTipo);
-  $("#flist").innerHTML = c.fixos.map(f => `<div class="row irow" data-id="${f.id}" style="grid-template-columns:2fr 1fr auto">
+  $("#flist").innerHTML = c.fixos.map(f => `<div class="row irow frow" data-id="${f.id}">
     <label>Custo<input data-f="n" value="${esc(f.n)}"></label>
     <label>R$ por mês<input data-f="v" inputmode="decimal" value="${nf(f.v)}"></label>
     <button class="x" type="button" data-fdel="${f.id}" aria-label="Apagar ${esc(f.n)}">×</button></div>`).join("");
@@ -572,6 +608,7 @@ $("#tadd").addEventListener("click", () => {
 });
 $("#fadd").addEventListener("click", () => { D.cfg.fixos.push({ id: uid(), n: "", v: 0 }); salvar(); renderCfg(); });
 $("#exp").addEventListener("click", async () => {
+  D.copia = Date.now(); $("#lembrete").textContent = "";
   await gravarJa();
   const blob = new Blob([localStorage.getItem(KEY)], { type: "application/json" });
   const a = document.createElement("a"), d = new Date();

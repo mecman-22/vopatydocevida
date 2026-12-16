@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Painel de preços · Vó Paty</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self'; connect-src https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'sha256-o+xY4DbdrTaMBA95gEaViZpxyMTRiaeAnej+oOHmBq8='; font-src 'self'; img-src 'self'; connect-src https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="theme-color" content="#c2185b">
@@ -94,6 +94,9 @@ body.fora #app{visibility:hidden}
 details summary{cursor:pointer;display:inline-block}
 .chk{display:flex;align-items:center;gap:10px;font-size:15px;cursor:pointer}.chk input{width:22px;height:22px;min-height:0;accent-color:var(--acc)}
 #pubprev{margin:0}
+.fim{align-self:end}.mb{margin-bottom:16px}.mt{margin-top:16px}.mt8{margin-top:8px}.rolagem{overflow-x:auto}
+.irow.frow{grid-template-columns:2fr 1fr auto}
+#lembrete:empty{display:none}
 [hidden]{display:none!important}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 </style>
@@ -124,7 +127,8 @@ details summary{cursor:pointer;display:inline-block}
     <div class="brand"><img src="../img/logo.webp" alt="" width="44" height="44"><h1>Painel de preços</h1></div>
     <button class="btn ghost small" id="trancar" type="button">Trancar</button>
   </header>
-  <p id="ultimo" class="hint" role="status" style="margin-top:8px"></p>
+  <p id="ultimo" class="hint mt8" role="status"></p>
+  <p id="lembrete" class="hint" role="status"></p>
   <div class="tabs" role="tablist" aria-label="Partes do painel">
     <button role="tab" id="b-calc" aria-controls="t-calc" aria-selected="true" type="button">Calcular</button>
     <button role="tab" id="b-mat" aria-controls="t-mat" aria-selected="false" type="button">Materiais</button>
@@ -132,7 +136,7 @@ details summary{cursor:pointer;display:inline-block}
   </div>
 
   <section id="t-calc" role="tabpanel" aria-labelledby="b-calc">
-    <div class="card grid" style="margin-bottom:16px">
+    <div class="card grid mb">
       <label>Receita<select id="rsel"></select></label>
       <div class="acts"><button class="btn small" id="rnova" type="button">+ Nova receita</button><button class="btn ghost small" id="rdup" type="button">Duplicar</button><button class="btn ghost small" id="rdel" type="button">Apagar receita</button></div>
     </div>
@@ -189,9 +193,9 @@ details summary{cursor:pointer;display:inline-block}
       </div>
     </div>
     <a class="mini" id="rmini" href="#res"></a>
-    <div class="card" style="margin-top:16px">
+    <div class="card mt">
       <h3>Todas as receitas</h3>
-      <div style="overflow-x:auto"><table class="list"><thead><tr><th>Receita</th><th>Custo</th><th>Preço</th><th>Por unidade</th></tr></thead><tbody id="rall"></tbody></table></div>
+      <div class="rolagem"><table class="list"><thead><tr><th>Receita</th><th>Custo</th><th>Preço</th><th>Por unidade</th></tr></thead><tbody id="rall"></tbody></table></div>
     </div>
   </section>
 
@@ -288,14 +292,14 @@ details summary{cursor:pointer;display:inline-block}
           <label>Senha atual<input type="password" id="n0" autocomplete="current-password"></label>
           <label>Nova senha<input type="password" id="n1" autocomplete="new-password"></label>
           <label>Repita a nova senha<input type="password" id="n2" autocomplete="new-password"></label>
-          <button class="btn ghost small" type="submit" style="align-self:end">Trocar senha</button>
+          <button class="btn ghost small fim" type="submit">Trocar senha</button>
         </form>
         <p id="smsg" role="status"></p>
         <details><summary class="lnk">Apagar todos os dados deste aparelho</summary>
-          <form id="fapagar" class="g2" style="margin-top:8px">
+          <form id="fapagar" class="g2 mt8">
             <input type="text" name="username" value="Vó Paty" autocomplete="username" hidden>
             <label>Sua senha, para confirmar<input type="password" id="n9" autocomplete="current-password"></label>
-            <button class="btn ghost small" type="submit" style="align-self:end">Apagar tudo</button>
+            <button class="btn ghost small fim" type="submit">Apagar tudo</button>
           </form>
           <p id="amsg" class="hint falta" role="status"></p>
         </details>
@@ -324,6 +328,6 @@ details summary{cursor:pointer;display:inline-block}
 </div>
 </div>
 
-<script src="painel.js?v=20261216d"></script>
+<script src="painel.js?v=20261216s"></script>
 </body>
 </html>

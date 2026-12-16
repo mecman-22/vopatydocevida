@@ -32,7 +32,7 @@ show("todos");
 
 const lb=document.getElementById("lb"),lbph=document.getElementById("lbph"),lbt=document.getElementById("lbt");
 let cur=0;
-document.getElementById("lbq").addEventListener("click",()=>{const p=list[cur];const alvo={infantil:"Bolo decorado com tema",festa:"Bolo decorado com tema",casamento:"Bolo de casamento",times:"Bolo de time"}[p[0]];if(alvo)document.getElementById("prod").value=alvo;const ob=document.getElementById("obs");ob.value=(ob.value.trim()?ob.value.trim()+"\n":"")+`Quero um bolo parecido com o da foto "${p[4]}" do site.`;build();lb.close();document.getElementById("encomenda").scrollIntoView();document.getElementById("nome").focus({preventScroll:true})});
+document.getElementById("lbq").addEventListener("click",()=>{const p=list[cur];const[nome,grupo]={infantil:["Bolo decorado com tema","Bolos de festa"],festa:["Bolo decorado com tema","Bolos de festa"],casamento:["Bolo de casamento","Bolos de festa"],times:["Bolo de time","Bolos de festa"],caseiros:["","Bolos caseiros"],doces:["","Docinhos"]}[p[0]]||[];escolher(nome,grupo);const ob=document.getElementById("obs");ob.value=(ob.value.trim()?ob.value.trim()+"\n":"")+`Quero algo parecido com a foto "${p[4]}" do site.`;build();lb.close();document.getElementById("encomenda").scrollIntoView();document.getElementById("nome").focus({preventScroll:true})});
 const open=i=>{cur=(i+list.length)%list.length;const p=list[cur];lbph.innerHTML=ph(p[1],p[2],p[3],p[4],false);lbt.textContent=p[4];if(!lb.open)lb.showModal()};
 grid.addEventListener("click",e=>{const b=e.target.closest("button");if(b)open(+b.dataset.i)});
 document.getElementById("pv").onclick=()=>open(cur-1);
@@ -115,6 +115,7 @@ if(festa){
 }
 
 const prod=document.getElementById("prod");
+const escolher=(nome,grupo)=>{const ops=[...prod.options];const o=ops.find(x=>x.text===nome)||(grupo&&ops.find(x=>x.parentElement.label===grupo))||ops.find(x=>x.text.startsWith("Outro"));if(o)prod.value=o.value};
 const montarProd=()=>{const v=prod.value;prod.innerHTML=(dez?`<optgroup label="Fim de ano">${NATAL.map(([,n])=>`<option>${escH(n)}</option>`).join("")}</optgroup>`:"")+menuAtual.map(([t,its])=>`<optgroup label="${escH(t)}">${its.map(([n])=>`<option>${escH(n)}</option>`).join("")}</optgroup>`).join("")+`<optgroup label="Outro"><option>Outro (explico nos detalhes)</option></optgroup>`;if(v)prod.value=v;if(!prod.value)prod.selectedIndex=0};
 montarProd();
 const pad=n=>String(n).padStart(2,"0"),iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
