@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel de preços · Vó Paty</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="theme-color" content="#c2185b">
+<link rel="icon" href="../favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<style>
+@font-face{font-family:"Nunito Sans";font-weight:200 1000;font-display:swap;src:url(../fonts/nunito-sans.woff2) format("woff2")}
+@font-face{font-family:"Playfair Display";font-weight:400 900;font-display:swap;src:url(../fonts/playfair-display.woff2) format("woff2")}
+@font-face{font-family:Pacifico;font-display:swap;src:url(../fonts/pacifico.woff2) format("woff2")}
+:root{color-scheme:light dark;
+--bg:light-dark(#faf6fd,#1c1418);--card:light-dark(#fff,#251b21);--ink:light-dark(#3b2320,#f7ecef);--soft:light-dark(#76605b,#cdb9bf);
+--lil:light-dark(#efe5fb,#2a2033);--lil2:light-dark(#d9c6f3,#43345a);--acc:light-dark(#c2185b,#ff8fb8);--onacc:light-dark(#fff,#2a0f1c);
+--line:light-dark(#eadfe6,#3d2e38);--warn:light-dark(#9a3412,#fdba74);--ok:light-dark(#166534,#86efac)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Nunito Sans",system-ui,sans-serif}
+h1,h2{font-family:"Playfair Display",Georgia,serif;margin:0;line-height:1.1}
+h1{font-size:28px}h2{font-size:24px;margin-bottom:6px}
+h3{font-size:17px;margin:0 0 8px}
+p{margin:0 0 10px}
+a{color:var(--acc)}
+button,input,select{font:inherit;color:inherit}
+input,select{width:100%;min-height:44px;padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--card)}
+input:focus,select:focus{outline:3px solid color-mix(in srgb,var(--acc) 40%,transparent);border-color:var(--acc)}
+label{display:grid;gap:4px;font-weight:700;font-size:14px}
+label small,.hint{font-weight:400;color:var(--soft);font-size:13px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 18px;border-radius:999px;border:2px solid var(--acc);background:var(--acc);color:var(--onacc);font-weight:800;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--acc)}
+.btn.small{min-height:38px;padding:0 14px;font-size:14px}
+.btn:focus-visible,.tabs button:focus-visible,.x:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.x{border:0;background:transparent;color:var(--soft);font-size:22px;width:40px;height:44px;cursor:pointer;border-radius:8px}
+.x:hover{color:var(--acc)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.wrap{max-width:980px;margin:0 auto;padding:16px}
+.brand{display:flex;align-items:center;gap:10px}
+.brand img{width:44px;height:44px;border-radius:50%;border:2px solid var(--acc)}
+.brand b{font:400 20px Pacifico,cursive;color:var(--acc)}
+/* tela de senha */
+#trava{min-height:100vh;display:grid;place-items:center;padding:16px}
+#trava .card{width:min(420px,100%);display:grid;gap:14px}
+#ferr{color:var(--warn);font-weight:700;min-height:1.5em;margin:0}
+.lnk{border:0;background:none;color:var(--acc);text-decoration:underline;cursor:pointer;padding:6px 0;font-weight:700;justify-self:start}
+.file{position:relative}
+/* painel */
+header.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between}
+.tabs{display:flex;gap:4px;margin:14px 0;background:var(--lil);padding:5px;border-radius:999px}
+.tabs button{flex:1;border:0;background:transparent;border-radius:999px;min-height:42px;padding:0 8px;font-weight:800;cursor:pointer;white-space:nowrap}
+.tabs button[aria-selected=true]{background:var(--card);color:var(--acc);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.grid{display:grid;gap:12px}
+.g2{display:grid;gap:12px;align-items:start;grid-template-columns:repeat(auto-fit,minmax(128px,1fr))}
+.row{display:grid;gap:8px;align-items:end;padding:10px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.mrow{grid-template-columns:1fr auto}
+.mrow .f{display:grid;gap:8px;grid-template-columns:2fr 1fr 1fr 90px}
+.irow{grid-template-columns:1.7fr 1fr auto}
+.irow .c,.mrow .c{font-size:13px;color:var(--soft);grid-column:1/-1;margin-top:-2px}
+.irow .c b{color:var(--ink)}
+.falta{color:var(--warn);font-weight:700}
+.res{position:sticky;top:12px}
+.res table{width:100%;border-collapse:collapse;font-size:15px}
+.res td{padding:6px 0;border-bottom:1px dashed var(--line)}
+.res td:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.res tr.tot td{font-weight:800;border-bottom:2px solid var(--line)}
+.preco{background:var(--lil);border-radius:14px;padding:14px;margin-top:12px;text-align:center}
+.preco strong{display:block;font:800 36px "Playfair Display",Georgia,serif;color:var(--acc);line-height:1.2}
+.preco p{margin:4px 0 0}
+.aviso{background:color-mix(in srgb,var(--warn) 12%,transparent);color:var(--warn);border-radius:10px;padding:10px 12px;font-weight:700;font-size:14px}
+.calc{display:grid;gap:16px}
+@media(min-width:860px){.calc{grid-template-columns:1.4fr 1fr;align-items:start}}
+@media(max-width:600px){.mrow .f{grid-template-columns:1fr 1fr}.mrow .f label:first-child{grid-column:1/-1}.irow{grid-template-columns:1fr 96px auto}}
+.list{width:100%;border-collapse:collapse;font-size:15px}
+.list th,.list td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
+.list td:not(:first-child),.list th:not(:first-child){text-align:right;white-space:nowrap}
+.src{font-size:13px;color:var(--soft)}
+.src li{margin-bottom:4px}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.ok{color:var(--ok);font-weight:700}
+.mini{position:fixed;left:10px;right:10px;bottom:10px;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px;border-radius:14px;background:var(--acc);color:var(--onacc);text-decoration:none;font-weight:800;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.mini span{font-weight:600;font-size:14px}
+@media(min-width:860px){.mini{display:none}}
+@media(max-width:859px){#t-calc{padding-bottom:70px}.res{position:static}}
+@media(max-width:600px){h1{font-size:24px}.brand img{width:38px;height:38px}}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+
+<div id="trava">
+  <form class="card" id="ft" autocomplete="on">
+    <div class="brand"><img src="../img/logo.webp" alt="" width="44" height="44"><b>Vó Paty Doce Vida</b></div>
+    <h1>Painel de preços</h1>
+    <p id="tmsg" class="hint"></p>
+    <input type="text" name="username" value="Vó Paty" autocomplete="username" hidden>
+    <label>Senha<input type="password" id="s1" required minlength="8"></label>
+    <label id="l2">Repita a senha<input type="password" id="s2" autocomplete="new-password" minlength="8"></label>
+    <button class="btn" id="entrar" type="submit">Entrar</button>
+    <p id="ferr" role="alert"></p>
+    <button type="button" class="lnk" id="esqueci">Esqueci a senha</button>
+    <label class="hint">Tem uma cópia salva de outro aparelho?<input type="file" id="imp1" accept=".json,application/json"></label>
+    <p class="hint">Os preços ficam guardados só neste aparelho, trancados com a sua senha. Nada é enviado para a internet.</p>
+  </form>
+</div>
+
+<div id="app" hidden>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><img src="../img/logo.webp" alt="" width="44" height="44"><h1>Painel de preços</h1></div>
+    <button class="btn ghost small" id="trancar" type="button">Trancar</button>
+  </header>
+  <div class="tabs" role="tablist" aria-label="Partes do painel">
+    <button role="tab" id="b-calc" aria-controls="t-calc" aria-selected="true" type="button">Calcular</button>
+    <button role="tab" id="b-mat" aria-controls="t-mat" aria-selected="false" type="button">Materiais</button>
+    <button role="tab" id="b-cfg" aria-controls="t-cfg" aria-selected="false" type="button">Custos</button>
+  </div>
+
+  <section id="t-calc" role="tabpanel" aria-labelledby="b-calc">
+    <div class="card grid" style="margin-bottom:16px">
+      <label>Receita<select id="rsel"></select></label>
+      <div class="acts"><button class="btn small" id="rnova" type="button">+ Nova receita</button><button class="btn ghost small" id="rdup" type="button">Duplicar</button><button class="btn ghost small" id="rdel" type="button">Apagar receita</button></div>
+    </div>
+    <div class="calc">
+      <div class="grid" id="rform">
+        <div class="card grid">
+          <label>Nome da receita<input id="r-n" data-r="n"></label>
+          <div class="g2">
+            <label>Rende quanto?<input id="r-rende" data-r="rende" inputmode="decimal"><small>Ex.: 1 bolo, 100 docinhos</small></label>
+            <label>Unidade<input id="r-ru" data-r="ru" placeholder="bolo, docinhos, fatias"></label>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Materiais usados</h3>
+          <p class="hint">Escolha o material e quanto gastou nesta receita. Cadastre novos materiais na aba Materiais.</p>
+          <div id="ritens"></div>
+          <button class="btn ghost small" id="iadd" type="button">+ Adicionar material</button>
+        </div>
+        <div class="card grid">
+          <h3>Tempo e trabalho</h3>
+          <div class="g2">
+            <label>Forno ligado<input id="r-forno" data-r="forno" inputmode="decimal"><small>minutos</small></label>
+            <label>Boca do fogão<input id="r-boca" data-r="boca" inputmode="decimal"><small>minutos (somando as bocas)</small></label>
+            <label>Batedeira e outros elétricos<input id="r-bat" data-r="bat" inputmode="decimal"><small>minutos</small></label>
+            <label>Água usada<input id="r-agua" data-r="agua" inputmode="decimal"><small>litros (lavar louça, preparo)</small></label>
+            <label>Seu trabalho<input id="r-horas" data-r="horas" inputmode="decimal"><small>horas, do preparo à embalagem</small></label>
+            <label>Quanto quer lucrar<input id="r-lucro" data-r="lucro" inputmode="decimal"><small>% em cima do custo</small></label>
+          </div>
+        </div>
+      </div>
+      <div class="card res" id="res" aria-live="polite">
+        <h2>Preço sugerido</h2>
+        <div id="raviso"></div>
+        <table><tbody id="rtab"></tbody></table>
+        <div class="preco" id="rpreco"></div>
+      </div>
+    </div>
+    <a class="mini" id="rmini" href="#res"></a>
+    <div class="card" style="margin-top:16px">
+      <h3>Todas as receitas</h3>
+      <div style="overflow-x:auto"><table class="list"><thead><tr><th>Receita</th><th>Custo</th><th>Preço</th><th>Por unidade</th></tr></thead><tbody id="rall"></tbody></table></div>
+    </div>
+  </section>
+
+  <section id="t-mat" role="tabpanel" aria-labelledby="b-mat" hidden>
+    <div class="card">
+      <h2>Materiais</h2>
+      <p class="hint">Coloque o que você pagou e o tamanho da embalagem. O painel calcula quanto custa cada grama, mililitro ou unidade. Vale para ingredientes e para embalagens (caixas, forminhas, fitas).</p>
+      <div id="mlist"></div>
+      <button class="btn small" id="madd" type="button">+ Novo material</button>
+    </div>
+  </section>
+
+  <section id="t-cfg" role="tabpanel" aria-labelledby="b-cfg" hidden>
+    <div class="grid">
+      <div class="card grid">
+        <h2>Custos do Rio de Janeiro</h2>
+        <p class="hint">Já vêm preenchidos com valores médios do Rio em dezembro de 2026. O mais certo é usar os da sua conta: divida o total da conta pelo consumo do mês.</p>
+        <div class="g2">
+          <label>Luz (Light)<input data-c="kwh" inputmode="decimal"><small>R$ por kWh, com impostos</small></label>
+          <label>Botijão de gás<input data-c="botijao" inputmode="decimal"><small>R$ que você paga</small></label>
+          <label>Peso do botijão<input data-c="kgB" inputmode="decimal"><small>kg (o comum é 13)</small></label>
+          <label>Água e esgoto<input data-c="aguaM3" inputmode="decimal"><small>R$ por m³ (mil litros)</small></label>
+        </div>
+      </div>
+      <div class="card grid">
+        <h3>Seus aparelhos</h3>
+        <div class="g2">
+          <label>Tipo de forno<select data-c="fornoTipo"><option value="gas">A gás</option><option value="eletrico">Elétrico</option></select></label>
+          <label data-so="gas">Gasto do forno<input data-c="fornoKgH" inputmode="decimal"><small>kg de gás por hora (está na etiqueta do Inmetro)</small></label>
+          <label data-so="eletrico">Potência do forno<input data-c="fornoW" inputmode="decimal"><small>watts (está na etiqueta)</small></label>
+          <label>Gasto de uma boca<input data-c="bocaKgH" inputmode="decimal"><small>kg de gás por hora</small></label>
+          <label>Potência da batedeira<input data-c="batW" inputmode="decimal"><small>watts</small></label>
+        </div>
+      </div>
+      <div class="card grid">
+        <h3>Seu trabalho e custos do mês</h3>
+        <div class="g2">
+          <label>Valor da sua hora<input data-c="hora" inputmode="decimal"><small>R$ por hora. O salário mínimo de 2026 dá R$ 7,37/h</small></label>
+          <label>Encomendas por mês<input data-c="encMes" inputmode="decimal"><small>para dividir os custos fixos</small></label>
+          <label>Taxa da maquininha<input data-c="taxa" inputmode="decimal"><small>% (deixe 0 se recebe por Pix)</small></label>
+        </div>
+        <p class="hint">Custos fixos do mês, divididos entre as encomendas:</p>
+        <div id="flist"></div>
+        <button class="btn ghost small" id="fadd" type="button">+ Outro custo fixo</button>
+        <p class="hint" id="fsum"></p>
+      </div>
+      <div class="card grid">
+        <h3>Senha e cópia de segurança</h3>
+        <p class="hint">Os dados ficam só neste aparelho. Salve uma cópia de vez em quando: se o celular for trocado, formatado ou o navegador apagar os dados, é ela que recupera tudo. A cópia também fica trancada com a sua senha.</p>
+        <div class="acts"><button class="btn small" id="exp" type="button">Salvar cópia</button><label class="btn ghost small file">Restaurar cópia<input class="sr" type="file" id="imp2" accept=".json,application/json"></label></div>
+        <p id="cmsg" class="ok" role="status"></p>
+        <form id="fsenha" class="g2">
+          <input type="text" name="username" value="Vó Paty" autocomplete="username" hidden>
+          <label>Nova senha<input type="password" id="n1" autocomplete="new-password" minlength="8"></label>
+          <label>Repita a nova senha<input type="password" id="n2" autocomplete="new-password" minlength="8"></label>
+          <button class="btn ghost small" type="submit" style="align-self:end">Trocar senha</button>
+        </form>
+        <p id="smsg" role="status"></p>
+        <button type="button" class="lnk" id="apagar">Apagar todos os dados deste aparelho</button>
+      </div>
+      <div class="card">
+        <h3>De onde vêm os valores iniciais</h3>
+        <ul class="src">
+          <li>Luz: tarifa da Light homologada pela ANEEL (R$ 0,88/kWh sem impostos, de 15/03/2026 a 14/03/2027), cerca de R$ 1,14/kWh com ICMS de 18% e PIS/COFINS para consumo entre 51 e 300 kWh. Muda com a bandeira do mês.</li>
+          <li>Gás: média do botijão de 13 kg no estado do Rio na pesquisa da ANP de 6 a 12/12/2026, R$ 104,04.</li>
+          <li>Forno a gás: 0,30 kg/h e boca média 0,20 kg/h, faixas típicas de fogões domésticos. O valor exato do seu está na etiqueta do Inmetro.</li>
+          <li>Água e esgoto: estimativa de R$ 17/m³ (água mais esgoto) da Águas do Rio. Confira na sua conta, porque a tarifa muda por faixa de consumo.</li>
+          <li>MEI: DAS de comércio e indústria em 2026, R$ 82,05. Muda em janeiro com o novo salário mínimo.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</div>
+</div>
+
+<script src="painel.js"></script>
+</body>
+</html>
