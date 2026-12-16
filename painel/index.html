@@ -67,6 +67,8 @@ header.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-conte
 .res td{padding:6px 0;border-bottom:1px dashed var(--line)}
 .res td:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .res tr.tot td{font-weight:800;border-bottom:2px solid var(--line)}
+.res tr.sub td{padding-top:12px;font-weight:800;color:var(--acc);font-size:13px;text-transform:uppercase;letter-spacing:.05em;text-align:left}
+#oculto .res{position:static;margin-top:6px}
 .preco{background:var(--lil);border-radius:14px;padding:14px;margin-top:12px;text-align:center}
 .preco strong{display:block;font:800 36px "Playfair Display",Georgia,serif;color:var(--acc);line-height:1.2}
 .preco p{margin:4px 0 0}
@@ -86,6 +88,8 @@ header.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-conte
 @media(min-width:860px){.mini{display:none}}
 @media(max-width:859px){#t-calc{padding-bottom:70px}.res{position:static}}
 @media(max-width:600px){h1{font-size:24px}.brand img{width:38px;height:38px}}
+.irow.trow{grid-template-columns:2fr 1fr 1fr auto}
+@media(max-width:600px){.irow.trow{grid-template-columns:1fr 1fr auto}.irow.trow label:first-child{grid-column:1/-1}}
 [hidden]{display:none!important}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 </style>
@@ -204,10 +208,32 @@ header.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-conte
           <label>Encomendas por mês<input data-c="encMes" inputmode="decimal"><small>para dividir os custos fixos</small></label>
           <label>Taxa da maquininha<input data-c="taxa" inputmode="decimal"><small>% (deixe 0 se recebe por Pix)</small></label>
         </div>
-        <p class="hint">Custos fixos do mês, divididos entre as encomendas:</p>
+        <p class="hint">Outros custos fixos do mês, divididos entre as encomendas:</p>
         <div id="flist"></div>
         <button class="btn ghost small" id="fadd" type="button">+ Outro custo fixo</button>
         <p class="hint" id="fsum"></p>
+      </div>
+      <div class="card grid" id="oculto">
+        <h2>Preço oculto</h2>
+        <p class="hint">É o que ninguém vê, mas sai do seu bolso e do seu tempo em toda encomenda. Entra no preço de todas as receitas. Os valores que vêm preenchidos são de exemplo: ajuste para a sua realidade.</p>
+        <h3>Tempo que ninguém vê</h3>
+        <p class="hint">Além do tempo fazendo a receita, cada encomenda toma tempo. Ele é pago pelo valor da sua hora.</p>
+        <div class="g2">
+          <label>Conversa no direct<input data-o="atend" inputmode="decimal"><small>minutos por encomenda (orçamento, fotos, combinar)</small></label>
+          <label>Compras<input data-o="compras" inputmode="decimal"><small>minutos por encomenda (ida ao mercado, loja de festa)</small></label>
+          <label>Limpeza da cozinha<input data-o="limpeza" inputmode="decimal"><small>minutos por encomenda (louça, bancada, forno)</small></label>
+          <label>Entrega ou retirada<input data-o="entrega" inputmode="decimal"><small>minutos por encomenda</small></label>
+        </div>
+        <h3>Material de limpeza</h3>
+        <div class="g2">
+          <label>Gasto por mês<input data-o="limpezaR" inputmode="decimal"><small>R$ (detergente, esponja, pano, álcool, saco de lixo, papel toalha)</small></label>
+        </div>
+        <h3>Ferramentas e equipamentos</h3>
+        <p class="hint">Tudo o que você compra para trabalhar se desgasta. Coloque quanto pagou e quantos meses costuma durar. O painel divide pelos meses e pelas encomendas. Apague as que você não usa e acrescente as que faltam.</p>
+        <div id="tlist"></div>
+        <button class="btn ghost small" id="tadd" type="button">+ Nova ferramenta</button>
+        <p class="hint" id="tsum"></p>
+        <div class="res"><div id="ocpend"></div><table><tbody id="ocres"></tbody></table></div>
       </div>
       <div class="card grid">
         <h3>Senha e cópia de segurança</h3>

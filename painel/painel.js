@@ -29,6 +29,22 @@ const R4 = n => "R$ " + (n || 0).toLocaleString("pt-BR", { minimumFractionDigits
 const UN = { g: ["g", 1], kg: ["g", 1000], ml: ["ml", 1], L: ["ml", 1000], un: ["un", 1] };
 
 // ---------- dados iniciais ----------
+// Preço oculto: tempo que ninguém vê, material de limpeza e desgaste das ferramentas.
+const ocInicial = () => ({ atend: 20, compras: 30, limpeza: 40, entrega: 0, limpezaR: 50 });
+const ferrInicial = () => [["Batedeira", 36], ["Liquidificador", 36], ["Formas e assadeiras", 36], ["Bicos, sacos e espátulas de confeitar", 12],
+  ["Panelas e utensílios", 36], ["Balança de cozinha", 36], ["Potes, travessas e boleiras", 24], ["Forno e fogão (parte das encomendas)", 120]]
+  .map(([n, meses]) => ({ id: uid(), n, preco: null, meses }));
+// Dados salvos antes do preço oculto ganham os campos novos.
+const migrar = d => {
+  const c = d.cfg;
+  if (!c.oc) {
+    c.oc = ocInicial();
+    const lp = c.fixos.find(f => /limpeza/i.test(f.n));
+    if (lp) { if (lp.v) c.oc.limpezaR = lp.v; c.fixos = c.fixos.filter(f => f !== lp); }
+  }
+  if (!c.ferr) c.ferr = ferrInicial();
+  return d;
+};
 const M = (n, qtd, un) => ({ id: uid(), n, preco: null, qtd, un });
 const inicial = () => {
   const mat = [
@@ -47,7 +63,8 @@ const inicial = () => {
   return {
     v: 1, cur: ex.id, mat, rec: [ex],
     cfg: { kwh: 1.14, botijao: 104.04, kgB: 13, aguaM3: 17, fornoTipo: "gas", fornoKgH: 0.30, fornoW: 1750, bocaKgH: 0.20, batW: 500, hora: 15, encMes: 20, taxa: 0,
-      fixos: [{ id: uid(), n: "MEI (DAS), se tiver", v: 82.05 }, { id: uid(), n: "Internet e celular", v: 0 }, { id: uid(), n: "Produtos de limpeza", v: 0 }, { id: uid(), n: "Outros", v: 0 }] }
+      oc: ocInicial(), ferr: ferrInicial(),
+      fixos: [{ id: uid(), n: "MEI (DAS), se tiver", v: 82.05 }, { id: uid(), n: "Internet e celular", v: 0 }, { id: uid(), n: "Outros", v: 0 }] }
   };
 };
 
@@ -95,7 +112,7 @@ const entrarNoPainel = () => {
 const trancar = async () => {
   await gravarJa();
   key = salt = D = null;
-  ["#ritens", "#rtab", "#rpreco", "#rall", "#rmini", "#mlist", "#flist", "#rsel", "#raviso"].forEach(s => $(s).innerHTML = "");
+  ["#ritens", "#rtab", "#rpreco", "#rall", "#rmini", "#tlist", "#ocres", "#ocpend", "#mlist", "#flist", "#rsel", "#raviso"].forEach(s => $(s).innerHTML = "");
   app.querySelectorAll("input").forEach(i => { if (i.type !== "file") i.value = ""; });
   telaTrava();
 };
@@ -109,7 +126,7 @@ $("#ft").addEventListener("submit", async e => {
   try {
     if (salvo) {
       const r = await abrir(salvo, pw);
-      key = r.k; salt = r.s; D = r.d;
+      key = r.k; salt = r.s; D = migrar(r.d);
     } else {
       if (pw.length < 8) throw new Error("curta");
       if (pw !== $("#s2").value) throw new Error("diferente");
@@ -174,15 +191,29 @@ const calcular = r => {
   const bat = (r.bat || 0) / 60 * (c.batW || 0) / 1000 * (c.kwh || 0);
   const agua = (r.agua || 0) / 1000 * (c.aguaM3 || 0);
   const trab = (r.horas || 0) * (c.hora || 0);
-  const fixosMes = c.fixos.reduce((a, f) => a + (f.v || 0), 0);
-  const fixos = c.encMes ? fixosMes / c.encMes : 0;
-  const custo = mat + forno + boca + bat + agua + trab + fixos;
+  const o = oculto();
+  const fixos = o.fixos;
+  const custo = mat + forno + boca + bat + agua + trab + o.tempo + o.limpeza + o.ferr + fixos;
   const lucro = custo * (r.lucro || 0) / 100;
   const preco = custo + lucro;
   const taxa = Math.min(c.taxa || 0, 99);
   const comTaxa = taxa ? preco / (1 - taxa / 100) : preco;
   const rende = r.rende > 0 ? r.rende : 1;
-  return { mat, forno, boca, bat, agua, trab, fixos, custo, lucro, preco, comTaxa, taxa, rende, faltam, unit: comTaxa / rende };
+  return { mat, forno, boca, bat, agua, trab, o, fixos, custo, lucro, preco, comTaxa, taxa, rende, faltam, unit: comTaxa / rende };
+};
+// Custos escondidos, divididos por encomenda.
+const oculto = () => {
+  const c = D.cfg, oc = c.oc, enc = c.encMes > 0 ? c.encMes : 0;
+  const min = (oc.atend || 0) + (oc.compras || 0) + (oc.limpeza || 0) + (oc.entrega || 0);
+  const ferrMes = c.ferr.reduce((s, f) => s + (f.preco > 0 && f.meses > 0 ? f.preco / f.meses : 0), 0);
+  const fixosMes = c.fixos.reduce((s, f) => s + (f.v || 0), 0);
+  const por = v => enc ? v / enc : 0;
+  const pend = [];
+  if (c.ferr.some(f => f.preco == null)) pend.push("o valor das ferramentas");
+  if (!oc.limpezaR) pend.push("o material de limpeza");
+  if (!enc) pend.push("as encomendas por mês");
+  return { min, tempo: min / 60 * (c.hora || 0), limpeza: por(oc.limpezaR || 0), ferr: por(ferrMes), ferrMes, fixos: por(fixosMes), fixosMes, pend,
+    get total() { return this.tempo + this.limpeza + this.ferr + this.fixos; } };
 };
 const arred = v => v < 10 ? Math.ceil(v * 10 - 1e-9) / 10 : Math.ceil(v - 1e-9);
 
@@ -211,7 +242,8 @@ const atualizarCalc = () => {
     row.querySelector(".u").textContent = m ? UN[m.un][0] : "qtd";
     c.innerHTML = !m ? "" : cb == null ? `<span class="falta">Falta o preço de ${esc(m.n)} na aba Materiais</span>` : `Custo: <b>${R(cb * (it.q || 0))}</b> <span>(${R4(cb)} por ${UN[m.un][0]})</span>`;
   });
-  $("#raviso").innerHTML = k.faltam.length ? `<p class="aviso">Faltam preços de: ${esc(k.faltam.join(", "))}. O custo ainda está incompleto.</p>` : "";
+  $("#raviso").innerHTML = (k.faltam.length ? `<p class="aviso">Faltam preços de: ${esc(k.faltam.join(", "))}. O custo ainda está incompleto.</p>` : "")
+    + (k.o.pend.length ? `<p class="aviso">Preço oculto incompleto: falta preencher ${k.o.pend.join(", ")} na aba Custos.</p>` : "");
   const c = D.cfg, linha = (a, b, cls = "") => `<tr class="${cls}"><td>${a}</td><td>${b}</td></tr>`;
   $("#rtab").innerHTML =
     linha("Materiais e embalagens", R(k.mat)) +
@@ -219,8 +251,12 @@ const atualizarCalc = () => {
     linha("Gás do fogão", R(k.boca)) +
     linha("Luz da batedeira", R(k.bat)) +
     linha("Água e esgoto", R(k.agua)) +
-    linha(`Seu trabalho (${nf(r.horas || 0)} h × ${R(c.hora)})`, R(k.trab)) +
-    linha("Parte dos custos fixos do mês", R(k.fixos)) +
+    linha(`Seu trabalho na receita (${nf(r.horas || 0)} h × ${R(c.hora)})`, R(k.trab)) +
+    `<tr class="sub"><td colspan="2">Preço oculto</td></tr>` +
+    linha(`Tempo que ninguém vê (${nf(k.o.min)} min: direct, compras, limpeza, entrega)`, R(k.o.tempo)) +
+    linha("Material de limpeza", R(k.o.limpeza)) +
+    linha("Desgaste das ferramentas", R(k.o.ferr)) +
+    linha("Outros custos fixos do mês", R(k.fixos)) +
     linha("Custo total", R(k.custo), "tot") +
     linha(`Lucro (${nf(r.lucro || 0)}%)`, R(k.lucro));
   const porUn = k.rende > 1 ? `<p>${R(k.unit)} cada (rende ${nf(k.rende)} ${esc(r.ru || "unidades")}). Arredondado: <b>${R(arred(k.unit))}</b> cada</p>` : `<p>Arredondado: <b>${R(arred(k.comTaxa))}</b></p>`;
@@ -305,22 +341,47 @@ const renderCfg = () => {
     <label>Custo<input data-f="n" value="${esc(f.n)}"></label>
     <label>R$ por mês<input data-f="v" inputmode="decimal" value="${nf(f.v)}"></label>
     <button class="x" type="button" data-fdel="${f.id}" aria-label="Apagar ${esc(f.n)}">×</button></div>`).join("");
+  document.querySelectorAll("[data-o]").forEach(el => el.value = nf(c.oc[el.dataset.o]));
+  $("#tlist").innerHTML = c.ferr.map(f => `<div class="row irow trow" data-id="${f.id}">
+    <label>Ferramenta<input data-t="n" value="${esc(f.n)}"></label>
+    <label>Paguei (R$)<input data-t="preco" inputmode="decimal" value="${nf(f.preco)}" placeholder="0,00"></label>
+    <label>Dura (meses)<input data-t="meses" inputmode="decimal" value="${nf(f.meses)}"></label>
+    <button class="x" type="button" data-tdel="${f.id}" aria-label="Apagar ${esc(f.n)}">×</button>
+    <span class="c"></span></div>`).join("");
   somaFixos(); $("#cmsg").textContent = $("#smsg").textContent = "";
 };
 const somaFixos = () => {
-  const c = D.cfg, t = c.fixos.reduce((a, f) => a + (f.v || 0), 0);
-  $("#fsum").textContent = `Total: ${R(t)} por mês` + (c.encMes ? `, ou ${R(t / c.encMes)} por encomenda.` : ". Preencha as encomendas por mês para dividir.");
+  const c = D.cfg, o = oculto();
+  $("#fsum").textContent = `Total: ${R(o.fixosMes)} por mês` + (c.encMes ? `, ou ${R(o.fixos)} por encomenda.` : ". Preencha as encomendas por mês para dividir.");
+  document.querySelectorAll("#tlist .irow").forEach(row => {
+    const f = c.ferr.find(x => x.id === row.dataset.id);
+    row.querySelector(".c").innerHTML = f.preco == null ? `<span class="falta">Falta o valor</span>` : f.meses > 0 ? `Sai a ${R(f.preco / f.meses)} por mês` : `<span class="falta">Falta quantos meses dura</span>`;
+  });
+  $("#tsum").textContent = `Desgaste: ${R(o.ferrMes)} por mês` + (c.encMes ? `, ou ${R(o.ferr)} por encomenda.` : ".");
+  const l = (a, b, cls = "") => `<tr class="${cls}"><td>${a}</td><td>${b}</td></tr>`;
+  $("#ocres").innerHTML = l(`Tempo que ninguém vê (${nf(o.min)} min × ${R(c.hora)}/h)`, R(o.tempo)) + l("Material de limpeza", R(o.limpeza))
+    + l("Desgaste das ferramentas", R(o.ferr)) + l("Outros custos fixos", R(o.fixos)) + l("Preço oculto de cada encomenda", R(o.total), "tot");
+  $("#ocpend").innerHTML = o.pend.length ? `<p class="aviso">Falta preencher ${o.pend.join(", ")}.</p>` : "";
 };
 $("#t-cfg").addEventListener("input", e => {
   const t = e.target, c = D.cfg;
   if (t.dataset.c) { c[t.dataset.c] = t.dataset.c === "fornoTipo" ? t.value : num(t.value); if (t.dataset.c === "fornoTipo") renderCfg(); }
+  else if (t.dataset.o) c.oc[t.dataset.o] = num(t.value);
+  else if (t.dataset.t) { const f = c.ferr.find(x => x.id === t.closest("[data-id]").dataset.id); f[t.dataset.t] = t.dataset.t === "n" ? t.value : num(t.value); }
   else if (t.dataset.f) { const f = c.fixos.find(x => x.id === t.closest("[data-id]").dataset.id); f[t.dataset.f] = t.dataset.f === "n" ? t.value : num(t.value); }
   else return;
   somaFixos(); salvar();
 });
 $("#t-cfg").addEventListener("click", e => {
-  const b = e.target.closest("[data-fdel]"); if (!b) return;
-  D.cfg.fixos = D.cfg.fixos.filter(f => f.id !== b.dataset.fdel); salvar(); renderCfg();
+  const b = e.target.closest("[data-fdel]"), t = e.target.closest("[data-tdel]");
+  if (b) D.cfg.fixos = D.cfg.fixos.filter(f => f.id !== b.dataset.fdel);
+  else if (t) D.cfg.ferr = D.cfg.ferr.filter(f => f.id !== t.dataset.tdel);
+  else return;
+  salvar(); renderCfg();
+});
+$("#tadd").addEventListener("click", () => {
+  D.cfg.ferr.push({ id: uid(), n: "", preco: null, meses: 24 }); salvar(); renderCfg();
+  const ins = document.querySelectorAll('#tlist [data-t="n"]'); ins[ins.length - 1].focus();
 });
 $("#fadd").addEventListener("click", () => { D.cfg.fixos.push({ id: uid(), n: "", v: 0 }); salvar(); renderCfg(); });
 $("#exp").addEventListener("click", async () => {
