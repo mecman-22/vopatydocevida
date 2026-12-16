@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Painel de preços · Vó Paty</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self'; connect-src https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="theme-color" content="#c2185b">
@@ -92,6 +92,8 @@ header.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-conte
 @media(max-width:600px){.irow.trow{grid-template-columns:1fr 1fr auto}.irow.trow label:first-child{grid-column:1/-1}}
 body.fora #app{visibility:hidden}
 details summary{cursor:pointer;display:inline-block}
+.chk{display:flex;align-items:center;gap:10px;font-size:15px;cursor:pointer}.chk input{width:22px;height:22px;min-height:0;accent-color:var(--acc)}
+#pubprev{margin:0}
 [hidden]{display:none!important}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 </style>
@@ -160,6 +162,24 @@ details summary{cursor:pointer;display:inline-block}
             <label>Quanto quer lucrar<input id="r-lucro" data-r="lucro" inputmode="decimal"><small>% em cima do custo</small></label>
           </div>
         </div>
+        <div class="card grid">
+          <h3>No cardápio do site</h3>
+          <label class="chk"><input type="checkbox" data-p="on"> Mostrar esta receita no cardápio do site</label>
+          <div id="pubcampos" class="grid">
+            <div class="g2">
+              <label>Nome no site<input data-p="nome" maxlength="80" placeholder="Se vazio, usa o nome da receita"></label>
+              <label>Categoria<input data-p="cat" list="cats" maxlength="40" placeholder="Ex.: Docinhos"></label>
+            </div>
+            <label>Descrição curta<input data-p="d" maxlength="140" placeholder="Ex.: O cento, em forminhas"></label>
+            <div class="g2">
+              <label id="pubunid">Preço no site<select data-p="modo"><option value="total">Da receita inteira</option><option value="unidade">Por unidade</option></select></label>
+              <label class="chk"><input type="checkbox" data-p="apartir"> Mostrar como "a partir de"</label>
+            </div>
+          </div>
+          <p id="pubprev"></p>
+          <p id="pubst" role="status"></p>
+          <datalist id="cats"><option>Bolos de festa</option><option>Bolos caseiros</option><option>Docinhos</option></datalist>
+        </div>
       </div>
       <div class="card res" id="res" aria-live="polite">
         <h2>Preço sugerido</h2>
@@ -186,6 +206,24 @@ details summary{cursor:pointer;display:inline-block}
 
   <section id="t-cfg" role="tabpanel" aria-labelledby="b-cfg" hidden>
     <div class="grid">
+      <div class="card grid" id="site">
+        <h2>Cardápio do site</h2>
+        <p class="hint">Marque as receitas em "No cardápio do site", na aba Calcular. O painel publica sozinho o nome, a descrição e o preço final sempre que o preço mudar. Custos, lucro e materiais nunca saem deste aparelho.</p>
+        <form id="ghform" class="grid">
+          <p class="hint">Para o painel poder mudar o site, ele precisa de uma chave do GitHub. Quem cuida do site faz isso uma vez só:</p>
+          <ol class="src">
+            <li>Entre no GitHub com a conta do site e abra <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">a página de criar chave</a>.</li>
+            <li>Nome: Painel Vó Paty. Validade (Expiration): 1 ano.</li>
+            <li>Em Repository access, escolha Only select repositories e marque só vopatydocevida.</li>
+            <li>Em Permissions, abra Repository permissions e deixe Contents como Read and write. Não marque mais nada.</li>
+            <li>Clique em Generate token, copie a chave (começa com github_pat_) e cole aqui.</li>
+          </ol>
+          <label>Chave do GitHub<input type="password" id="ghtoken" autocomplete="off" spellcheck="false"></label>
+          <button class="btn small" type="submit">Conectar ao site</button>
+        </form>
+        <div id="ghon" class="acts" hidden><button class="btn small" id="ghpub" type="button">Publicar agora</button><button class="btn ghost small" id="ghsair" type="button">Desconectar</button></div>
+        <p id="ghst" role="status"></p>
+      </div>
       <div class="card grid">
         <h2>Custos do Rio de Janeiro</h2>
         <p class="hint">Já vêm preenchidos com valores médios do Rio em dezembro de 2026. O mais certo é usar os da sua conta: divida o total da conta pelo consumo do mês.</p>
@@ -267,6 +305,7 @@ details summary{cursor:pointer;display:inline-block}
           <li>Depois de 5 tentativas com senha errada, o painel faz esperar cada vez mais (de 30 segundos até 30 minutos).</li>
           <li>Ao entrar, você vê o último acesso e quantas vezes erraram a senha desde então.</li>
           <li>O painel tranca sozinho depois de 5 minutos parado ou de 1 minuto fora dele. Ao trocar de aplicativo, a tela fica escondida.</li>
+          <li>A chave do GitHub fica trancada junto com os dados e só consegue mexer nos arquivos do site, nada mais da conta.</li>
           <li>Pela tela de senha, ninguém apaga nem troca seus dados: o "Esqueci a senha" só guarda os dados à parte, e trocar a senha ou apagar tudo pede a senha atual.</li>
         </ul>
       </div>
@@ -285,6 +324,6 @@ details summary{cursor:pointer;display:inline-block}
 </div>
 </div>
 
-<script src="painel.js?v=20261216c"></script>
+<script src="painel.js?v=20261216d"></script>
 </body>
 </html>

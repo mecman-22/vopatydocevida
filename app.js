@@ -51,7 +51,26 @@ const menu=[
  ["Bolos caseiros",[["Cenoura com brownie","A cenoura fofinha com camada de brownie","R$ 55"],["Chocolate caseiro","Com cobertura cremosa de chocolate","R$ 50"],["Morango com chantilly","Massa branca, morangos frescos","R$ 90"],["Bolo de frutas","Montado com frutas da estação","R$ 120"]]],
  ["Docinhos",[["Brigadeiro e beijinho","O cento, em forminhas","R$ 120"],["Brownie personalizado","Embalado com o nome da festa","R$ 6,00"],["Donuts decorados","Cobertura colorida no tema","R$ 7,00"],["Cupcakes","Com chantilly ou brigadeiro","R$ 8,00"]]]
 ];
-document.getElementById("mcols").innerHTML=menu.map(([t,its])=>`<div class="mcol"><h3>${t}</h3>${its.map(([n,d,p])=>`<div class="it"><b>${n}</b><span>${p}</span><small>${d}</small></div>`).join("")}</div>`).join("");
+// Cardápio: usa o que a Vó Paty publicou pelo painel de preços (cardapio.json). Sem ele, mostra o de exemplo.
+const escH=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let menuAtual=[];
+const doJson=j=>{
+  if(!j||!Array.isArray(j.itens))return null;
+  const ord=["Bolos de festa","Bolos caseiros","Docinhos"],g=new Map();
+  for(const x of j.itens.slice(0,200)){
+    if(!x||typeof x.n!=="string"||typeof x.p!=="string"||!x.n.trim())continue;
+    const c=String(x.cat||"").trim().slice(0,40)||"Outros";
+    if(!g.has(c))g.set(c,[]);
+    g.get(c).push([x.n.trim().slice(0,80),String(x.d||"").trim().slice(0,140),x.p.trim().slice(0,40)]);
+  }
+  const pos=c=>{const i=ord.indexOf(c);return i<0?99:i};
+  return [...g].sort((a,b)=>pos(a[0])-pos(b[0]));
+};
+const montarMenu=(m,j)=>{
+  menuAtual=m;
+  document.getElementById("mcols").innerHTML=m.length?m.map(([t,its])=>`<div class="mcol"><h3>${escH(t)}</h3>${its.map(([n,d,p])=>`<div class="it"><b>${escH(n)}</b><span>${escH(p)}</span>${d?`<small>${escH(d)}</small>`:""}</div>`).join("")}</div>`).join(""):`<p class="intro">O cardápio está sendo atualizado. Chame a Vó Paty no direct para saber os preços.</p>`;
+  if(j){const dt=new Date(j.atualizado);document.getElementById("mnota").textContent=(isNaN(dt)?"Preços atualizados pela Vó Paty.":`Preços atualizados em ${dt.toLocaleDateString("pt-BR")}.`)+" O valor final depende do tamanho, recheio e decoração, e é combinado na encomenda. Massas e recheios de exemplo, para a Vó Paty ajustar."}
+};
 
 
 const star=(cx,cy,R,r)=>Array.from({length:10},(_,i)=>{const a=-Math.PI/2+i*Math.PI/5,q=i%2?r:R;return (cx+q*Math.cos(a)).toFixed(1)+","+(cy+q*Math.sin(a)).toFixed(1)}).join(" ");
@@ -96,7 +115,8 @@ if(festa){
 }
 
 const prod=document.getElementById("prod");
-prod.innerHTML=(dez?`<optgroup label="Fim de ano">${NATAL.map(([,n])=>`<option>${n}</option>`).join("")}</optgroup>`:"")+menu.map(([t,its])=>`<optgroup label="${t}">${its.map(([n])=>`<option>${n}</option>`).join("")}</optgroup>`).join("");
+const montarProd=()=>{const v=prod.value;prod.innerHTML=(dez?`<optgroup label="Fim de ano">${NATAL.map(([,n])=>`<option>${escH(n)}</option>`).join("")}</optgroup>`:"")+menuAtual.map(([t,its])=>`<optgroup label="${escH(t)}">${its.map(([n])=>`<option>${escH(n)}</option>`).join("")}</optgroup>`).join("")+`<optgroup label="Outro"><option>Outro (explico nos detalhes)</option></optgroup>`;if(v)prod.value=v;if(!prod.value)prod.selectedIndex=0};
+montarProd();
 const pad=n=>String(n).padStart(2,"0"),iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const dt=document.getElementById("data"),d=new Date();dt.min=iso(d);
 const v=id=>document.getElementById(id).value.trim();
@@ -112,5 +132,6 @@ document.getElementById("cp").addEventListener("click",async()=>{
   try{await navigator.clipboard.writeText(msg.textContent);out.textContent="Mensagem copiada! Agora é só colar no direct."}
   catch(e){const r=document.createRange();r.selectNodeContents(msg);const s=getSelection();s.removeAllRanges();s.addRange(r);out.textContent="Selecionei a mensagem para você. Agora é só copiar (Ctrl+C ou segurar e copiar no celular)."}
 });
+fetch("cardapio.json",{cache:"no-cache"}).then(r=>r.ok?r.json():null).catch(()=>null).then(j=>{const m=doJson(j);montarMenu(m||menu,m?j:null);montarProd();build()});
 }
 

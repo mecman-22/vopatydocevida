@@ -45,8 +45,11 @@ const migrar = d => {
     if (lp) { if (lp.v) c.oc.limpezaR = lp.v; c.fixos = c.fixos.filter(f => f !== lp); }
   }
   if (!c.ferr) c.ferr = ferrInicial();
+  d.rec.forEach(r => { r.pub ??= pubInicial(); });
+  d.gh ??= { token: "", pub: "", em: 0 };
   return d;
 };
+const pubInicial = () => ({ on: false, nome: "", cat: "", d: "", modo: "total", apartir: false });
 const M = (n, qtd, un) => ({ id: uid(), n, preco: null, qtd, un });
 const inicial = () => {
   const mat = [
@@ -93,7 +96,7 @@ const abrir = async (txt, pw) => {
   return { k, s, d: JSON.parse(td.decode(p)) };
 };
 const gravarJa = async () => { clearTimeout(tSave); tSave = null; if (key && D) localStorage.setItem(KEY, await selar()); };
-const salvar = () => { clearTimeout(tSave); tSave = setTimeout(gravarJa, 400); };
+const salvar = () => { clearTimeout(tSave); tSave = setTimeout(gravarJa, 400); if (D?.gh) agendarPub(); };
 addEventListener("pagehide", () => { if (tSave) gravarJa(); });
 const lerAnt = () => { try { const a = JSON.parse(localStorage.getItem(ANT) || "[]"); return Array.isArray(a) ? a.filter(x => typeof x === "string") : []; } catch { return []; } };
 const guardarAnt = blob => { const a = lerAnt(); if (a.length >= MAX_ANT) return false; a.push(blob); localStorage.setItem(ANT, JSON.stringify(a)); return true; };
@@ -166,11 +169,14 @@ const entrarNoPainel = (ult, falhas) => {
   u.className = falhas ? "aviso" : "hint";
   navigator.storage?.persist?.();
   aba("calc"); acordar();
+  if (D.gh.token) agendarPub();
 };
 const trancar = async () => {
+  clearTimeout(tPub);
+  if (D && pendente()) await publicar();
   await gravarJa();
   key = salt = D = null;
-  ["#ritens", "#rtab", "#rpreco", "#rall", "#rmini", "#tlist", "#ocres", "#ocpend", "#mlist", "#flist", "#rsel", "#raviso", "#ultimo"].forEach(s => $(s).innerHTML = "");
+  ["#ritens", "#rtab", "#rpreco", "#rall", "#rmini", "#tlist", "#ocres", "#ocpend", "#mlist", "#flist", "#rsel", "#raviso", "#ultimo", "#pubprev", "#pubst", "#ghst"].forEach(s => $(s).innerHTML = "");
   app.querySelectorAll("input").forEach(i => { if (i.type !== "file") i.value = ""; });
   telaTrava();
 };
@@ -202,7 +208,7 @@ $("#ft").addEventListener("submit", async e => {
       const m = fraca(pw); if (m) throw new Error(m);
       if (pw !== $("#s2").value) throw new Error("As duas senhas não são iguais.");
       salt = crypto.getRandomValues(new Uint8Array(16));
-      key = await derivar(pw, salt, IT); D = inicial();
+      key = await derivar(pw, salt, IT); D = migrar(inicial());
       await gravarJa();
     }
     const falhas = acertou(), ult = D.ult;
@@ -310,6 +316,7 @@ const renderCalc = () => {
   const r = rec(); D.cur = r.id;
   $("#rsel").innerHTML = D.rec.map(x => `<option value="${x.id}"${x.id === r.id ? " selected" : ""}>${esc(x.n || "Sem nome")}</option>`).join("");
   for (const el of document.querySelectorAll("[data-r]")) { const f = el.dataset.r; el.value = typeof r[f] === "number" ? nf(r[f]) : (r[f] ?? ""); }
+  for (const el of document.querySelectorAll("[data-p]")) { const f = el.dataset.p; if (el.type === "checkbox") el.checked = !!r.pub[f]; else el.value = r.pub[f] ?? ""; }
   $("#ritens").innerHTML = r.itens.map((it, i) => {
     const m = matDe(it.m);
     return `<div class="row irow" data-i="${i}">
@@ -347,13 +354,14 @@ const atualizarCalc = () => {
   const porUn = k.rende > 1 ? `<p>${R(k.unit)} cada (rende ${nf(k.rende)} ${esc(r.ru || "unidades")}). Arredondado: <b>${R(arred(k.unit))}</b> cada</p>` : `<p>Arredondado: <b>${R(arred(k.comTaxa))}</b></p>`;
   $("#rpreco").innerHTML = `<strong>${R(k.comTaxa)}</strong>${k.taxa ? `<p>Já inclui ${nf(k.taxa)}% da maquininha. No Pix: ${R(k.preco)}</p>` : ""}${porUn}`;
   $("#rmini").innerHTML = `Preço sugerido: ${R(k.comTaxa)}${k.rende > 1 ? ` <span>${R(k.unit)} cada</span>` : ""}`;
+  atualizarPub();
   $("#rall").innerHTML = D.rec.map(x => { const q = calcular(x); return `<tr><td>${esc(x.n || "Sem nome")}${q.faltam.length ? ' <span class="falta">(incompleto)</span>' : ""}</td><td>${R(q.custo)}</td><td>${R(q.comTaxa)}</td><td>${q.rende > 1 ? R(q.unit) : "—"}</td></tr>`; }).join("");
 };
-const novaReceita = () => ({ id: uid(), n: "Nova receita", rende: 1, ru: "bolo", itens: [], forno: 0, boca: 0, bat: 0, agua: 10, horas: 1, lucro: 30 });
+const novaReceita = () => ({ id: uid(), n: "Nova receita", rende: 1, ru: "bolo", itens: [], forno: 0, boca: 0, bat: 0, agua: 10, horas: 1, lucro: 30, pub: pubInicial() });
 
 $("#rsel").addEventListener("change", e => { D.cur = e.target.value; salvar(); renderCalc(); });
 $("#rnova").addEventListener("click", () => { const r = novaReceita(); D.rec.push(r); D.cur = r.id; salvar(); renderCalc(); $("#r-n").select(); });
-$("#rdup").addEventListener("click", () => { const r = structuredClone(rec()); r.id = uid(); r.n += " (cópia)"; D.rec.push(r); D.cur = r.id; salvar(); renderCalc(); });
+$("#rdup").addEventListener("click", () => { const r = structuredClone(rec()); r.id = uid(); r.n += " (cópia)"; r.pub.on = false; D.rec.push(r); D.cur = r.id; salvar(); renderCalc(); });
 $("#rdel").addEventListener("click", () => {
   const r = rec();
   if (!confirm(`Apagar a receita "${r.n}"?`)) return;
@@ -365,13 +373,18 @@ $("#rform").addEventListener("input", e => {
     const f = t.dataset.r;
     r[f] = f === "n" || f === "ru" ? t.value : num(t.value);
     if (f === "n") $("#rsel").selectedOptions[0].textContent = t.value || "Sem nome";
+  } else if (t.dataset.p) {
+    r.pub[t.dataset.p] = t.type === "checkbox" ? t.checked : t.value;
   } else if (t.dataset.it) {
     const it = r.itens[+t.closest(".irow").dataset.i];
     it[t.dataset.it] = t.dataset.it === "m" ? t.value : num(t.value);
   } else return;
   salvar(); atualizarCalc();
 });
-$("#rform").addEventListener("change", e => { if (e.target.dataset.it === "m") renderCalc(); });
+$("#rform").addEventListener("change", e => {
+  if (e.target.dataset.it === "m") renderCalc();
+  else if (e.target.dataset.p && e.target.type === "checkbox" && rec().pub[e.target.dataset.p] !== e.target.checked) { rec().pub[e.target.dataset.p] = e.target.checked; salvar(); atualizarCalc(); }
+});
 $("#rform").addEventListener("click", e => {
   const b = e.target.closest("[data-del]");
   if (b) { rec().itens.splice(+b.dataset.del, 1); salvar(); renderCalc(); }
@@ -380,6 +393,94 @@ $("#iadd").addEventListener("click", () => {
   rec().itens.push({ m: "", q: null }); salvar(); renderCalc();
   const s = document.querySelectorAll("#ritens select"); s[s.length - 1]?.focus();
 });
+
+// ---------- cardápio do site ----------
+// Só vão para o site o nome, a descrição, a categoria e o preço final de cada receita marcada.
+// Custos, lucro, materiais e a senha nunca saem do aparelho.
+// A publicação grava o arquivo cardapio.json no repositório do site, pela API do GitHub,
+// com uma chave (token) que só pode mexer no conteúdo deste repositório. A chave fica dentro dos dados trancados.
+const REPO = "mecman-22/vopatydocevida", ARQ = "cardapio.json", API = "https://api.github.com";
+const ASSINA = { name: "Painel de preços", email: "281460205+mecman-22@users.noreply.github.com" };
+const PUB_ESPERA = 20000, PUB_INTERVALO = 120000;
+let tPub = null, publicando = false, ultimoEnvio = 0, pubEstado = "";
+const itemSite = r => {
+  const k = calcular(r), p = r.pub, unid = p.modo === "unidade" && k.rende > 1;
+  return { k, item: { cat: (p.cat || "").trim() || "Outros", n: (p.nome || r.n || "").trim(), d: (p.d || "").trim(),
+    p: (p.apartir ? "a partir de " : "") + R(arred(unid ? k.unit : k.comTaxa)) + (unid ? " cada" : "") } };
+};
+// Receitas com preço de material faltando não vão para o site, para não publicar preço baixo demais.
+const cardapio = () => ({ itens: D.rec.filter(r => r.pub?.on).map(itemSite).filter(x => !x.k.faltam.length && x.item.n).map(x => x.item) });
+const pendente = () => !!D?.gh?.token && JSON.stringify(cardapio()) !== D.gh.pub;
+const gh = (path, opt = {}) => fetch(API + path, {
+  ...opt, cache: "no-store", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(15000),
+  headers: { Accept: "application/vnd.github+json", Authorization: "Bearer " + D.gh.token, "X-GitHub-Api-Version": "2022-11-28", ...(opt.body ? { "Content-Type": "application/json" } : {}) }
+});
+const erroGh = s => s === 401 ? "A chave do GitHub não vale mais (venceu ou foi apagada). Cole uma nova na aba Custos."
+  : s === 403 || s === 404 ? "A chave não tem permissão para mudar o site. Ela precisa de acesso ao repositório vopatydocevida com Contents: Read and write."
+  : `O GitHub recusou a publicação (erro ${s}). O painel tenta de novo mais tarde.`;
+const mostrarPub = (estado, txt) => {
+  pubEstado = estado;
+  const msg = txt || (estado === "ok" ? `Cardápio do site atualizado${D?.gh?.em ? " em " + quando(D.gh.em) : ""}. O site mostra a mudança em cerca de 1 minuto.`
+    : estado === "publicando" ? "Publicando no site..." : estado === "agendado" ? "Mudanças no cardápio: o painel publica no site em instantes." : "");
+  for (const s of ["#pubst", "#ghst"]) { const e = $(s); if (e) { e.textContent = msg; e.className = estado === "erro" ? "aviso" : estado === "ok" ? "ok" : "hint"; } }
+};
+const publicar = async forcar => {
+  if (!D?.gh?.token || publicando) return;
+  const corpo = cardapio(), txt = JSON.stringify(corpo);
+  if (!forcar && txt === D.gh.pub) { mostrarPub("ok"); return; }
+  publicando = true; mostrarPub("publicando");
+  const conteudo = b64(te.encode(JSON.stringify({ atualizado: new Date().toISOString(), ...corpo }, null, 1) + "\n"));
+  try {
+    for (let tentativa = 0; tentativa < 2; tentativa++) {
+      const g = await gh(`/repos/${REPO}/contents/${ARQ}?ref=main`);
+      if (!g.ok && g.status !== 404) throw new Error(erroGh(g.status));
+      const sha = g.ok ? (await g.json()).sha : undefined;
+      const p = await gh(`/repos/${REPO}/contents/${ARQ}`, { method: "PUT", body: JSON.stringify({ message: "Cardápio atualizado pelo painel de preços", content: conteudo, branch: "main", sha, committer: ASSINA, author: ASSINA }) });
+      if (p.ok) { D.gh.pub = txt; D.gh.em = Date.now(); ultimoEnvio = Date.now(); salvar(); mostrarPub("ok"); return; }
+      if (p.status !== 409 && p.status !== 422) throw new Error(erroGh(p.status));
+    }
+    throw new Error(erroGh(409));
+  } catch (e) {
+    mostrarPub("erro", e.name === "TimeoutError" || e instanceof TypeError ? "Sem internet agora. O painel tenta de novo quando você mexer no cardápio ou apertar Publicar agora." : e.message);
+  } finally { publicando = false; }
+};
+// Publica sozinho pouco depois de a receita mudar, no máximo a cada 2 minutos (o site tem limite de atualizações por hora).
+const agendarPub = () => {
+  clearTimeout(tPub);
+  if (!pendente()) { if (D?.gh?.token && pubEstado !== "erro") mostrarPub("ok"); return; }
+  mostrarPub("agendado");
+  const quandoPode = Math.max(PUB_ESPERA, ultimoEnvio + PUB_INTERVALO - Date.now());
+  tPub = setTimeout(() => publicar(), quandoPode);
+};
+const atualizarPub = () => {
+  const r = rec(); if (!r) return;
+  const { k, item } = itemSite(r), prev = $("#pubprev");
+  $("#pubcampos").hidden = !r.pub.on;
+  $("#pubunid").hidden = !(k.rende > 1);
+  if (!r.pub.on) prev.innerHTML = '<span class="hint">Esta receita não aparece no site.</span>';
+  else if (k.faltam.length) prev.innerHTML = '<span class="aviso">Ainda faltam preços de materiais. A receita só vai para o site quando o custo estiver completo.</span>';
+  else prev.innerHTML = `No site vai aparecer em <b>${esc(item.cat)}</b>: <b>${esc(item.n)}</b> · ${esc(item.p)}${item.d ? `<br><small>${esc(item.d)}</small>` : ""}`;
+  if (!D.gh.token) { const s = $("#pubst"); s.className = "hint"; s.textContent = r.pub.on ? "Para publicar, conecte o painel ao site na aba Custos (feito uma vez só)." : ""; }
+};
+$("#ghform").addEventListener("submit", async e => {
+  e.preventDefault();
+  const t = $("#ghtoken").value.trim(), out = $("#ghst");
+  if (!/^(github_pat_|ghp_)[A-Za-z0-9_]{20,}$/.test(t)) { out.className = "aviso"; out.textContent = "Isso não parece uma chave do GitHub. Ela começa com github_pat_."; return; }
+  D.gh.token = t; $("#ghtoken").value = ""; salvar();
+  await publicar(true);
+  if (pubEstado === "erro") { D.gh.token = ""; salvar(); }
+  renderGh();
+});
+$("#ghsair").addEventListener("click", () => {
+  if (!confirm("Desconectar o painel do site? O cardápio que já está no site continua lá, mas deixa de ser atualizado sozinho.")) return;
+  D.gh.token = ""; clearTimeout(tPub); salvar(); renderGh(); mostrarPub("", "Painel desconectado do site.");
+});
+$("#ghpub").addEventListener("click", () => publicar(true));
+const renderGh = () => {
+  const on = !!D.gh.token;
+  $("#ghform").hidden = on; $("#ghon").hidden = !on;
+  if (on && pubEstado !== "erro") mostrarPub(pendente() ? "agendado" : "ok");
+};
 
 // ---------- aba Materiais ----------
 const renderMat = () => {
@@ -433,6 +534,7 @@ const renderCfg = () => {
     <label>Dura (meses)<input data-t="meses" inputmode="decimal" value="${nf(f.meses)}"></label>
     <button class="x" type="button" data-tdel="${f.id}" aria-label="Apagar ${esc(f.n)}">×</button>
     <span class="c"></span></div>`).join("");
+  renderGh();
   somaFixos(); $("#cmsg").textContent = $("#smsg").textContent = "";
 };
 const somaFixos = () => {
